@@ -36,6 +36,7 @@ const L = {   // Airtable "Price Estimator Leads" field IDs
   email: 'fldQrwunBwI1uJpZy', clientType: 'fld9e7kz45dgD63op', eventType: 'fldcXVVjMBwFYTAq7', eventDate: 'fldrwEPfJuO81VowU',
   size: 'fldIKhFHXsekDWqpk', style: 'fldyXSKAc0MKaSwEC', budget: 'fldpceXldthwtL05K', pkg: 'fldlfTGwa5ZjAmVy3', estimate: 'fldj34iPXEjPAVhu3',
   sent: 'flduV2t6Hze057aLS', project: 'fldfYBWj66RH9xbQ4', utm: 'fld6KDRIy0OIslpPf', submitted: 'fldZ59O4j8PtJZbim',
+  first: 'fld607cZQPPW9tz8K', last: 'fld4yiumetModg7pP',
 };
 const Q = {   // Airtable "Quiz Leads" field IDs
   email: 'fldaDSIaCWJlwngJ0', first: 'fld8qC5aGabP6kU89', result: 'fldYDwOJd4ZBVooxP', role: 'fldohQ9loStlmDzHQ', timeline: 'fldN3xaMB8mD86y7t',
@@ -111,7 +112,7 @@ async function lead(request, env) {
   if (!EMAIL_RE.test(email)) return json({ok: false, error: 'missing', fields: ['email']}, 400);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate) ? b.eventDate : undefined;
   const fields = {
-    [L.email]: email, [L.clientType]: s(b.clientType, 40), [L.eventType]: EVENT_TYPES.includes(b.eventType) ? (b.eventType === 'Other' && s(b.eventOther, 120) ? 'Other: ' + s(b.eventOther, 120) : b.eventType) : '',
+    [L.email]: email, [L.first]: s(b.first, 80), [L.last]: s(b.last, 80), [L.clientType]: s(b.clientType, 40), [L.eventType]: EVENT_TYPES.includes(b.eventType) ? (b.eventType === 'Other' && s(b.eventOther, 120) ? 'Other: ' + s(b.eventOther, 120) : b.eventType) : '',
     [L.eventDate]: date, [L.size]: s(b.size, 20), [L.style]: s(b.style, 40) || 'Not sure yet', [L.budget]: s(b.budget, 40),
     [L.pkg]: s(b.packageName, 60), [L.estimate]: Number(b.estimate) || undefined, [L.utm]: s(b.utmSource, 80), [L.submitted]: new Date().toISOString(),
   };

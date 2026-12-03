@@ -7,7 +7,7 @@ const st = {role: '', eventType: '', date: '', size: '', style: null, budget: ''
 let dateTouched = false;   // true once they've picked a date (the field starts blank)
 let D, T, direct = false, tsToken = '', view = 'cake';
 // Pages: 'cake' (questions + email, which unlocks the estimate) -> 'details' (estimate, what's included, rest of the inquiry)
-let leadEmail = '', leadToken = '', tsLeadToken = '';
+let leadEmail = '', leadFirst = '', leadLast = '', leadToken = '', tsLeadToken = '';
 const photos = [];
 let resaleFile = null;   // {name, type, data}
 const US_STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');   // {name, type, data (base64), url (preview)}
@@ -122,6 +122,8 @@ function inquiryUrl(p) {
   const u = new URL(D.filloutUrl), here = new URLSearchParams(location.search);
   ['utm_source', 'ck_subscriber_id', 'first_name', 'last_name', 'email', 'phone'].forEach(k => { if (here.get(k)) u.searchParams.set(k, here.get(k)); });
   if (leadEmail) u.searchParams.set('email', leadEmail);
+  if (leadFirst) u.searchParams.set('first_name', leadFirst);
+  if (leadLast) u.searchParams.set('last_name', leadLast);
   const set = {client_type: role()?.clientType, event_date: dateTouched ? st.date : '', tiers: st.size, style: st.style,
     budget: st.budget, package: p?.name, estimate: p ? priceFor(p) : '', source: 'estimator'};
   for (const [k, v] of Object.entries(set)) if (v !== '' && v != null) u.searchParams.set(k, v);
@@ -343,18 +345,21 @@ function goNext() {
 }
 // Optional "Email me this estimate": saves a Price Estimator Leads row (the Airtable automation emails the copy)
 function emailMe() {
-  const email = $('#leadEmail').value.trim(), err = $('#leadErr'); err.hidden = true; $('#leadOk').hidden = true;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('#leadEmail').classList.add('bad'); err.textContent = t('emailInvalid') || t('missing'); err.hidden = false; return; }
+  const email = $('#leadEmail').value.trim(), first = $('#leadFirst').value.trim(), last = $('#leadLast').value.trim(), err = $('#leadErr');
+  err.hidden = true; $('#leadOk').hidden = true;
+  ['#leadFirst', '#leadLast', '#leadEmail'].forEach(x => $(x).classList.remove('bad'));
+  const bad = [!first && '#leadFirst', !last && '#leadLast', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && '#leadEmail'].filter(Boolean);
+  if (bad.length) { bad.forEach(x => $(x).classList.add('bad')); err.textContent = bad.length === 1 && bad[0] === '#leadEmail' ? (t('emailInvalid') || t('missing')) : t('missing'); err.hidden = false; return; }
   if (D.inquiry.turnstileSiteKey && !tsLeadToken) { err.textContent = t('verifyHuman') || t('missing'); err.hidden = false; return; }
-  submitLead(email);
+  submitLead(email, first, last);
 }
-async function submitLead(email) {
+async function submitLead(email, first, last) {
   const err = $('#leadErr'), btn = $('#emailMeBtn');
   const name = $('.pkgname')?.textContent || '', pkg = D.packages.find(x => x.name === name);
   btn.disabled = true; btn.textContent = t('sending');
   try {
     const res = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
-      email, turnstile: tsLeadToken, clientType: role()?.clientType, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '',
+      email, first, last, turnstile: tsLeadToken, clientType: role()?.clientType, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '',
       eventDate: st.date, size: st.size, style: st.style || '', budget: st.budget, packageName: name, estimate: pkg ? priceFor(pkg) : 0,
       utmSource: new URLSearchParams(location.search).get('utm_source') || ''})});
     const out = await res.json().catch(() => ({}));
@@ -364,7 +369,10 @@ async function submitLead(email) {
     btn.disabled = false; btn.textContent = t('emailMeButton');
     if (String(e.message) === 'spam') { err.textContent = t('sendError'); err.hidden = false; resetTurnstile('#tsLead'); tsLeadToken = ''; return; }
   }
-  leadEmail = email; if (!val('email') || val('email') === leadEmail) $('#email').value = email;
+  leadEmail = email; leadFirst = first; leadLast = last;
+  if (!val('email') || val('email') === leadEmail) $('#email').value = email;
+  if (!val('first')) $('#first').value = first;   // the inquiry form starts with what they typed here
+  if (!val('last')) $('#last').value = last;
   btn.textContent = t('emailMeButton'); btn.disabled = true;   // one copy per visit
   $('#leadOk').textContent = t('emailMeDone'); $('#leadOk').hidden = false;
   track('estimator_lead');
