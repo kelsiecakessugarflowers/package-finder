@@ -90,6 +90,8 @@
  "hintStyle": "",
  "hintBudget": "Custom designs start at {minPrice}",
  "barNext": "Review your estimate",
+ "labelLeadFirst": "Your First Name",
+ "labelLeadLast": "Your Last Name",
  "labelLeadEmail": "Your Email",
  "emailNote": "We’ll send you a copy of this estimate to your email.",
  "cardIncluded": "What’s Included",
