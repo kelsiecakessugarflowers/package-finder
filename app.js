@@ -5,7 +5,7 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, 
 // style: null = not chosen yet, '' = "Not sure yet"
 const st = {role: '', eventType: '', date: '', size: '', style: null, budget: '', pkg: ''};
 let dateTouched = false;   // true once they've picked a date (the field starts blank)
-let D, T, direct = false, tsToken = '', view = 'cake';
+let D, T, direct = false, emailMode = false, anyway = false, tsToken = '', view = 'cake';
 // Pages: 'cake' (questions + email, which unlocks the estimate) -> 'details' (estimate, what's included, rest of the inquiry)
 let leadEmail = '', leadFirst = '', leadLast = '', leadToken = '', tsLeadToken = '';
 const photos = [];
@@ -172,7 +172,8 @@ function render() {
     minWeeks: D.leadTime.minimumWeeks, rushWeeks: D.leadTime.rushWeeks};
   ['Role', 'EventType', 'Date', 'Size', 'Style', 'Budget'].forEach(k => { $('#hint' + k).textContent = t('hint' + k, hv); });
   $('#retainerNote').textContent = t('noteRetainer');
-  $('#emailMe').hidden = !p || !!shop; if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
+  // Email mode: the email box is the inquiry; "inquire anyway" (shop route) opens it too
+  $('#emailMe').hidden = !(p && !shop) && !(emailMode && anyway); if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
   if (!$('#submitBtn').disabled) $('#submitBtn').textContent = t('barSend');   // a submit button at the end of the form too
   if (!$('#allPk1') && t('seeAllPackages')) $('#hintBudget').insertAdjacentHTML('afterend', `<a href="#" class="allpk" id="allPk1" data-act="packages">${esc(t('seeAllPackages'))}</a>`);
 
@@ -225,6 +226,7 @@ function render() {
     if (shop) { cta.textContent = t('barShop'); cta.href = D.shopUrl; cta.dataset.cta = 'shop'; cta.target = '_blank'; cta.rel = 'noopener'; }
     else if (!p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
     else if (direct) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = 'next'; }   // to the inquiry page
+    else if (emailMode) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = 'email'; }   // to the name + email box
     else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }  // Fillout
   } else if (!p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
   else if (direct) { cta.textContent = t('barSend'); cta.href = '#'; cta.dataset.cta = 'send'; }
@@ -264,7 +266,8 @@ document.addEventListener('click', e => {
   if (pkg) { st.pkg = pkg.dataset.pkg; track('estimator_change', {field: 'package', value: st.pkg}); render(); trackResult(); }
   if (link) track('estimator_cta', {action: link.dataset.cta});
   const action = link && link.dataset.cta;   // read once: going to the details page changes the button
-  if (['next', 'inquiry_anyway'].includes(action)) { e.preventDefault(); goNext(); }
+  if (emailMode && ['email', 'inquiry_anyway'].includes(action)) { e.preventDefault(); if (action === 'inquiry_anyway') { anyway = true; render(); } openEmailBox(); }
+  else if (['next', 'inquiry_anyway'].includes(action)) { e.preventDefault(); goNext(); }
   else if (action === 'send') { e.preventDefault(); submitInquiry(); }
   if (e.target.id === 'editAnswers') go('cake');
   if (e.target.closest('[data-act=emailme]')) emailMe();
@@ -343,6 +346,12 @@ function goNext() {
   }
   goDetails();
 }
+function openEmailBox() {
+  const box = $('#emailMe'); if (box.hidden) return;
+  box.scrollIntoView({behavior: 'smooth', block: 'center'});
+  const first = ['#leadFirst', '#leadLast', '#leadEmail'].map(x => $(x)).find(x => !x.value.trim());
+  if (first) setTimeout(() => first.focus({preventScroll: true}), 400);
+}
 // Optional "Email me this estimate": saves a Price Estimator Leads row (the Airtable automation emails the copy)
 function emailMe() {
   const email = $('#leadEmail').value.trim(), first = $('#leadFirst').value.trim(), last = $('#leadLast').value.trim(), err = $('#leadErr');
@@ -350,6 +359,9 @@ function emailMe() {
   ['#leadFirst', '#leadLast', '#leadEmail'].forEach(x => $(x).classList.remove('bad'));
   const bad = [!first && '#leadFirst', !last && '#leadLast', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && '#leadEmail'].filter(Boolean);
   if (bad.length) { bad.forEach(x => $(x).classList.add('bad')); err.textContent = bad.length === 1 && bad[0] === '#leadEmail' ? (t('emailInvalid') || t('missing')) : t('missing'); err.hidden = false; return; }
+  // Email mode: this is their inquiry, so the event date is required
+  if (emailMode && !dateTouched) { $('#date').classList.add('bad'); $('#dateErr').hidden = false; err.textContent = t('missing'); err.hidden = false;
+    $('#date').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
   if (D.inquiry.turnstileSiteKey && !tsLeadToken) { err.textContent = t('verifyHuman') || t('missing'); err.hidden = false; return; }
   submitLead(email, first, last);
 }
@@ -440,6 +452,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   D = d; T = copy; loadGtm(d.gtmId);
   { const x = new Date(); $('#date').min = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
   direct = d.inquiry.mode === 'direct' || new URLSearchParams(location.search).has('direct');
+  emailMode = !direct && d.inquiry.mode === 'email';   // no inquiry form: the name + email box is the inquiry
   renderStatic();
 
   // ?for=couple|family|baker|vendor preselects the role (links from emails, trade pages)

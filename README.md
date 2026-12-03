@@ -9,7 +9,7 @@ Every customer-facing sentence is in **`copy.json`**. Open it on GitHub, click t
 
 ## Two versions
 
-- `main` is the live site: the last button sends people to the Fillout form.
+- `main` is the live site (`inquiry.mode` = `"email"`): no inquiry form. The name + email box is the inquiry: it needs first name, last name, email and the event date, saves a Price Estimator Leads row, and the Airtable automation emails the estimate. Kelsie sends her questionnaire by hand. The bottom button scrolls to that box. Set `inquiry.mode` to `"fillout"` to send people to the Fillout form again.
 - `replace-fillout` is the same site with the built-in inquiry form turned on (`data.json` > `inquiry.mode` = `"direct"`). Merge its pull request when you're ready to retire Fillout.
 
 # Price Estimator (package-finder)
@@ -115,7 +115,7 @@ are passed along if the visitor arrived with them in the link (for example from 
 
 ## Built-in inquiry form (replaces Fillout)
 
-"Request final quote" can either open Fillout (`inquiry.mode: "fillout"`, the current setting) or send the
+"Request final quote" can either open Fillout (`inquiry.mode: "fillout"`), use only the name + email box (`"email"`, the current setting) or send the
 inquiry straight to Airtable (`"direct"`). Add `?direct=1` to the estimator link to try the built-in form
 before switching. Fillout stays untouched until you flip the setting.
 
