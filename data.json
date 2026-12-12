@@ -812,7 +812,7 @@
    "premium": 25
   }
  ],
- "estimatorPaths": false,
+ "estimatorPaths": true,
  "premiumExamples": [
   "peonies",
   "protea",
@@ -829,7 +829,7 @@
   "The Bryony": {
    "statement": 3,
    "supporting": 8,
-   "filler": 7
+   "filler": 6
   },
   "The Thaleia": {
    "statement": 4,
@@ -848,8 +848,8 @@
   },
   "The Hortensia": {
    "statement": 20,
-   "supporting": 40,
-   "filler": 28
+   "supporting": 36,
+   "filler": 24
   }
  }
 }
