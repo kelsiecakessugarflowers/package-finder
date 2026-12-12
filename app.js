@@ -193,6 +193,7 @@ function renderStatic() {
   $('#referral').innerHTML = opts(D.inquiry.referralOptions);
   $('#eventType').innerHTML = opts(D.eventTypes);
   $('#eventOther').placeholder = t('eventOtherPlaceholder');
+  $('#leadNotes').placeholder = t('leadNotesPlaceholder');
   $('#bizState').innerHTML = opts([...US_STATES, t('outsideUS')]);
   $('#photosHint').textContent = t('photosHint', {max: D.inquiry.maxPhotos});
   // What's included: the proposal's photo cards (data.json "included")
@@ -527,7 +528,7 @@ async function submitLead(email, first, last) {
   btn.disabled = true; btn.textContent = t('sending');
   try {
     const res = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
-      email, first, last, turnstile: tsLeadToken, clientType: role()?.clientType, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '',
+      email, first, last, phone: val('leadPhone'), notes: val('leadNotes'), turnstile: tsLeadToken, clientType: role()?.clientType, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '',
       eventDate: st.date, size: st.size, style: st.style || '', budget: st.path === 'build' ? '' : st.budget,
       packageName: st.path === 'build' ? '' : name, estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (pathsOn ? upgradesTotal() : 0)}) : 0,
       path: pathsOn ? st.path : '', picks: livePicks(), later: pathsOn && st.path === 'package' && st.later, pro: isPro(),
@@ -543,6 +544,7 @@ async function submitLead(email, first, last) {
   if (!val('email') || val('email') === leadEmail) $('#email').value = email;
   if (!val('first')) $('#first').value = first;   // the inquiry form starts with what they typed here
   if (!val('last')) $('#last').value = last;
+  if (!val('phone') && val('leadPhone')) $('#phone').value = val('leadPhone');
   btn.textContent = t('emailMeButton'); btn.disabled = true;   // one copy per visit
   $('#leadOk').textContent = t('emailMeDone'); $('#leadOk').hidden = false;
   track('estimator_lead');

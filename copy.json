@@ -189,5 +189,9 @@
  "pickRemove": "Remove",
  "flowerClose": "Close",
  "flowerAll": "All",
- "pickInDesign": "{n} in your design"
+ "pickInDesign": "{n} in your design",
+ "labelLeadPhone": "Your Phone Number (optional)",
+ "labelLeadNotes": "Notes for Kelsie (optional)",
+ "leadNotesPlaceholder": "Leave a quick note for Kelsie before she reviews your final proposal",
+ "pickColorNote": "Colors will be finalized along with your final quote and design proposal."
 }
