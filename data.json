@@ -761,5 +761,5 @@
   "Premium": 25,
   "Luxe": 50
  },
- "estimatorPaths": false
+ "estimatorPaths": true
 }
