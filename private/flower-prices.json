@@ -9,7 +9,11 @@
   "roundTo": 5,
   "designDeliveryPercent": 0.8,
   "designDeliveryFlat": 120,
-  "buildMinimum": 350
+  "buildMinimum": 350,
+  "premiumUpgrades": {
+   "Premium": 25,
+   "Luxe": 50
+  }
  },
  "prices": {
   "rec0BEeOWsWRD297B": 1.85,

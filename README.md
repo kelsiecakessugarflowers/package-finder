@@ -113,6 +113,17 @@ Add `?for=pro` to the iframe address on a trade page to show pro pricing. The fi
 `utm_source`, `ck_subscriber_id`, `first_name`, `last_name`, `email`, `phone` and `event_date`
 are passed along if the visitor arrived with them in the link (for example from a Kit email).
 
+## data.json: what you can edit and what the sync replaces
+
+| Part of data.json | Where it comes from | Edit it in |
+|---|---|---|
+| `packages` (names, prices, Suitable For, flower counts text, Best for / Vibe / Fits, tags) | Airtable Packages table | **Airtable**: the sync overwrites edits made here |
+| `flowers`, `flowerTiers` | Airtable Customer-Facing Flowers and Product Pricing | **Airtable**: the sync overwrites edits made here |
+| Everything else (roles, budgets, occasions, lead times, includes, add-ons, `packageSlots`, `premiumExamples`, photos, links) | This file | **GitHub** (pencil icon) |
+
+Customer-facing wording that isn't package or flower data lives in `copy.json`. `data.json` is public (the quiz reads it),
+so nothing private goes in it: costs, formulas and the Premium/Luxe split live in `private/flower-prices.json`.
+
 ## Two ways to start: Select a package / Build from scratch
 
 Turned on by `data.json` > `estimatorPaths: true`; while it's `false`, add `?paths=1` to the estimator link to try it (without it the estimator works as before: packages only, no flower pickers).
@@ -121,8 +132,9 @@ The first card asks how they'd like to start (`?path=package` or `?path=build` s
 - **Select a package**: the usual questions and recommended package, then "Choose Your Flowers": exactly the package's
   statement, supporting and filler counts. The counts are the top of each range in the Packages text ("6–8 supporting
   blooms" = 8, "Dozens" = 24, "a touch" = 3). To set exact numbers, add them to `data.json` > `packageSlots`, e.g.
-  `"The Aster": {"statement": 10, "supporting": 30, "filler": 20}`. Premium and Luxe flowers add
-  `data.json` > `premiumUpgrades` per stem (same as the quote builder).
+  `"The Aster": {"statement": 10, "supporting": 30, "filler": 20}`. Premium flowers add their per-stem
+  upgrade (same as the quote builder; amounts in `private/flower-prices.json` > `premiumUpgrades`). Public `data.json`
+  only carries each flower's upgrade amount (`premium`), never the Premium/Luxe tier names.
 - **Build from scratch**: no budget question; search all flowers and set quantities. The page shows a running total
   only. The Worker works it out (`/api/build-estimate`) from `private/flower-prices.json`: per stem
   `((labor hours x laborRate) + material) x markup x customFee`, + insurance, rounded to $5, pro discount for bakers

@@ -102,7 +102,7 @@ function slotsFor(p) {
 }
 const chosen = r => Object.entries(picks).reduce((a, [id, n]) => a + (FL[id]?.role === r ? n : 0), 0);
 const stems = () => Object.values(picks).reduce((a, n) => a + n, 0);
-const upgradesTotal = () => Object.entries(livePicks()).reduce((a, [id, n]) => a + ((D.premiumUpgrades || {})[FL[id]?.tier] || 0) * n, 0);
+const upgradesTotal = () => Object.entries(livePicks()).reduce((a, [id, n]) => a + (FL[id]?.premium || 0) * n, 0);   // per-stem Premium upgrade
 const pkgComplete = p => { const sl = slotsFor(p); return ROLES3.every(r => chosen(r) === sl[r]); };
 function trimPicks(p) {   // a smaller package: drop the last-added extras
   const sl = slotsFor(p);
@@ -116,7 +116,7 @@ function trimPicks(p) {   // a smaller package: drop the last-added extras
 // "Pairs Well With" (Customer-Facing Flowers): supporting/filler flowers paired with a chosen statement flower
 const recommended = () => new Set(Object.keys(livePicks()).flatMap(id => FL[id]?.role === 'statement' ? FL[id].pairs || [] : []));
 const thumb = f => f.photo ? `<img class="fthumb" src="${esc(f.photo)}" alt="" loading="lazy">` : '';
-const tierTag = f => f.tier ? ` <span class="tag tier">${esc(t('tierPremium'))}</span>` : '';
+const tierTag = f => f.premium ? ` <span class="tag tier">${esc(t('tierPremium'))}</span>` : '';
 // "Choose flowers later" (package path): nothing is sent or charged for the flowers they had picked
 const livePicks = () => st.later && st.path === 'package' ? {} : picks;
 // Looks like the quote builder: a card per flower with a quantity, and "+ Add" opens a full list to pick from
@@ -340,7 +340,7 @@ function render() {
       ${upg ? `<p class="note">${esc(t('noteUpgrades', {amount: money(upg)}))}</p>` : ''}
       ${guide.length ? `<dl class="guide">${guide.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
       ${incl.length ? `<p class="sub">${esc(t('includes'))}</p><ul class="inc">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonLuxe' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
+      ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
       ${others.length ? `<p class="sub">${esc(t(othersKey, {size: size1}))}</p>` + others.map(o => { const oi = (D.packageImages || {})[o.name];
         return `<button type="button" class="pkg" data-pkg="${esc(o.name)}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${o === sug ? ` <span class="tag star">${esc(t('tagRecommended'))}</span>` : ''}${o.tags?.length ? ' ' + tags(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(priceFor(o)))}</span></button>`; }).join('') : ''}
       ${!listMode && t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages">${esc(t('seeAllPackages'))}</a>` : ''}

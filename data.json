@@ -292,7 +292,7 @@
    "key": "addonMore"
   },
   {
-   "key": "addonLuxe"
+   "key": "addonPremium"
   },
   {
    "key": "addonWhiteGlove",
@@ -305,22 +305,20 @@
  ],
  "flowerTiers": {
   "Premium": [
+   "safflower",
    "peony (open)",
+   "palm leaf",
    "ranunculus",
+   "peony (closed)",
    "dahlia",
+   "birds of paradise",
    "tulip",
+   "protea",
    "poinsettia",
+   "delphinium",
    "ginger",
    "hibiscus",
    "bougainvillea"
-  ],
-  "Luxe": [
-   "safflower",
-   "palm leaf",
-   "peony (closed)",
-   "birds of paradise",
-   "protea",
-   "delphinium"
   ]
  },
  "callUrl": "https://kelsiecakes.com/call/",
@@ -364,14 +362,14 @@
    "name": "Birds of Paradise",
    "role": "statement",
    "group": "recTnJv7KA16sasAW",
-   "tier": "Luxe"
+   "premium": 50
   },
   {
    "id": "recAgaNkqxkFVkDSP",
    "name": "Bougainvillea",
    "role": "statement",
    "group": "recsgOBkcAxfUWKAu",
-   "tier": "Premium"
+   "premium": 25
   },
   {
    "id": "reckOCPGGPxTxw0BO",
@@ -430,14 +428,14 @@
    "name": "Dahlia - large",
    "role": "statement",
    "group": "recQeMKt1VRKaRqBj",
-   "tier": "Premium"
+   "premium": 25
   },
   {
    "id": "recEaypWCvVlafkCX",
    "name": "Dahlia - medium",
    "role": "statement",
    "group": "recHncdyv82wdO1A8",
-   "tier": "Premium"
+   "premium": 25
   },
   {
    "id": "recpYeT04THmNOOfi",
@@ -462,10 +460,10 @@
    "name": "Delphinium",
    "role": "statement",
    "group": "recuvxHinhI0XlRQh",
-   "tier": "Luxe",
    "pairs": [
     "recwx7SkMYxk0CkJZ"
-   ]
+   ],
+   "premium": 50
   },
   {
    "id": "rec1VTE98M2q6zcYy",
@@ -509,7 +507,7 @@
    "name": "Ginger",
    "role": "statement",
    "group": "recggYHxkp9JdEb9g",
-   "tier": "Premium"
+   "premium": 25
   },
   {
    "id": "recCteRj5pFP01tfF",
@@ -525,11 +523,11 @@
    "name": "Hibiscus",
    "role": "statement",
    "group": "recpgO06iNgBAwgUg",
-   "tier": "Premium",
    "photo": "photos/flowers/attmA3FeEDum2axcs.jpg",
    "pairs": [
     "recDkTShq43FfrNU0"
-   ]
+   ],
+   "premium": 25
   },
   {
    "id": "recwSkzGBIMEmsApn",
@@ -639,7 +637,7 @@
    "name": "Palm Leaf",
    "role": "statement",
    "group": "recSp4ETYxuCDBPRL",
-   "tier": "Luxe"
+   "premium": 50
   },
   {
    "id": "recjWGmogwHzw95Aw",
@@ -667,7 +665,7 @@
    "name": "Poinsettia",
    "role": "statement",
    "group": "recfu2VOrLBGx0aet",
-   "tier": "Premium"
+   "premium": 25
   },
   {
    "id": "recHNUt21vXRfDKeG",
@@ -681,14 +679,14 @@
    "name": "Protea",
    "role": "statement",
    "group": "recstZbgSqoiYQtUM",
-   "tier": "Luxe"
+   "premium": 50
   },
   {
    "id": "recAAGLnVDG1T1466",
    "name": "Ranunculus",
    "role": "statement",
    "group": "rec6bf9RozKdyebsi",
-   "tier": "Premium"
+   "premium": 25
   },
   {
    "id": "recOcdyGqhBo9aIQb",
@@ -773,7 +771,7 @@
    "name": "Safflower",
    "role": "statement",
    "group": "recR78sYHbVOTOPSg",
-   "tier": "Luxe"
+   "premium": 50
   },
   {
    "id": "recn06qInMLhMNMG6",
@@ -810,14 +808,10 @@
    "name": "Tulip",
    "role": "statement",
    "group": "recVqFFsiKoDLV2ic",
-   "tier": "Premium",
-   "photo": "photos/flowers/attsSfOIYqUp1T5Z5.jpg"
+   "photo": "photos/flowers/attsSfOIYqUp1T5Z5.jpg",
+   "premium": 25
   }
  ],
- "premiumUpgrades": {
-  "Premium": 25,
-  "Luxe": 50
- },
  "estimatorPaths": false,
  "premiumExamples": [
   "peonies",
