@@ -128,8 +128,12 @@ The first card asks how they'd like to start (`?path=package` or `?path=build` s
   `((labor hours x laborRate) + material) x markup x customFee`, + insurance, rounded to $5, pro discount for bakers
   and vendors, never under the minimum order. That file is never served (`.assetsignore`), and the browser never
   sees per-flower prices.
-- The flower list (`data.json` > `flowers`: names, roles, tiers) and the private prices come from the Product Pricing
-  table (flowers with a Package Role) when you run "Sync packages from Airtable". The formula numbers live in
+- The flower list comes from the **Customer-Facing Flowers** table when you run "Sync packages from Airtable":
+  every flower with "Show in Estimator" ticked whose Price Group is an Active Product Pricing row. Name, first example
+  photo (copied into `photos/flowers/`, since Airtable photo links expire), Sort Order (lower first, then A–Z) and
+  "Pairs Well With" (supporting/filler flowers linked to a chosen statement flower get a "✿ Recommended" tag and move
+  to the top of the list). Role and Premium tier come from the Price Group. If no flower is ticked yet, the pricing
+  rows' own names are used. Private per-stem prices are kept per Price Group. The formula numbers live in
   `private/flower-prices.json` > `config`; keep them in step with the quote builder's config.
 - Price Estimator Leads gets "Estimator Path" and "Flowers Chosen" (e.g. `3 x Anemone or Poppy (statement)`).
 

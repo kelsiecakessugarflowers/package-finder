@@ -64,7 +64,7 @@ function cleanPicks(p) {   // {flowerId: quantity} -> only known flowers, whole 
 // Pro roles get the same discount as package prices.
 function buildTotal(picks, pro) {
   const C = PRICES.config; let sum = 0;
-  for (const [id, n] of Object.entries(picks)) sum += (PRICES.prices[id] || 0) * n;
+  for (const [id, n] of Object.entries(picks)) sum += (PRICES.prices[FLOWER[id].group || id] || 0) * n;   // customer-facing flower -> its price group
   if (!sum) return 0;
   let t = Math.round(sum * (1 + C.insurance) / C.roundTo) * C.roundTo;
   if (pro) t = Math.round(t * (1 - DATA.proDiscount) / DATA.proRoundTo) * DATA.proRoundTo;

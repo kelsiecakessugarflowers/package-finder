@@ -113,6 +113,9 @@ function trimPicks(p) {   // a smaller package: drop the last-added extras
   }
 }
 // Premium and Luxe both show as "✨ Premium" to customers; the Luxe/Premium split stays internal (prices still differ)
+// "Pairs Well With" (Customer-Facing Flowers): supporting/filler flowers paired with a chosen statement flower
+const recommended = () => new Set(Object.keys(livePicks()).flatMap(id => FL[id]?.role === 'statement' ? FL[id].pairs || [] : []));
+const thumb = f => f.photo ? `<img class="fthumb" src="${esc(f.photo)}" alt="" loading="lazy">` : '';
 const tierTag = f => f.tier ? ` <span class="tag tier">${esc(t('tierPremium'))}</span>` : '';
 // "Choose flowers later" (package path): nothing is sent or charged for the flowers they had picked
 const livePicks = () => st.later && st.path === 'package' ? {} : picks;
@@ -122,7 +125,7 @@ function pickerBlock(r, need) {   // r = role, or '' for build from scratch (no 
   const rows = Object.entries(picks).filter(([id]) => !r || FL[id]?.role === r);
   return `<div class="picker">
     ${r ? `<div class="pickhead"><b>${esc(t('pickRole_' + r))}</b><span class="${have === need ? 'done' : ''}">${esc(t('pickCount', {n: have, need}))}</span></div>` : ''}
-    ${rows.map(([id, n]) => `<div class="fline"><div class="fname">${esc(FL[id].name)}${tierTag(FL[id])}${r ? '' : `<small>${esc(t('pickRole_' + FL[id].role))}</small>`}</div>
+    ${rows.map(([id, n]) => `<div class="fline${FL[id].photo ? ' hasthumb' : ''}">${thumb(FL[id])}<div class="fname">${esc(FL[id].name)}${tierTag(FL[id])}${r ? '' : `<small>${esc(t('pickRole_' + FL[id].role))}</small>`}</div>
       <div class="qty"><button type="button" data-q="-1" data-id="${id}" aria-label="${esc(t('pickLess'))}">−</button><b>${n}</b><button type="button" data-q="1" data-id="${id}"${full ? ' disabled' : ''} aria-label="${esc(t('pickMore'))}">+</button></div>
       <button type="button" class="linkbtn" data-unpick="${id}">${esc(t('pickRemove'))}</button></div>`).join('')}
     ${full ? '' : `<button type="button" class="addflower" data-addrole="${r}">${esc(t(r ? 'addFlowerRole_' + r : 'addFlower'))}</button>`}
@@ -137,9 +140,12 @@ function openFlowerDlg(r) {
 }
 function renderFlowerList() {
   const role = dlgRole || dlgFilter, words = $('#flowerSearch').value.toLowerCase().split(/\s+/).filter(Boolean);
-  const list = (D.flowers || []).filter(f => (!role || f.role === role) && words.every(w => f.name.toLowerCase().includes(w)));
+  const rec = recommended(), isRec = f => f.role !== 'statement' && rec.has(f.id);
+  const list = (D.flowers || []).filter(f => (!role || f.role === role) && words.every(w => f.name.toLowerCase().includes(w)))
+    .sort((a, b) => isRec(b) - isRec(a));   // recommended pairings first, otherwise the usual order
   document.querySelectorAll('#flowerSeg button').forEach(b => b.classList.toggle('on', b.dataset.fseg === dlgFilter));
-  $('#flowerList').innerHTML = list.length ? list.map(f => `<button type="button" class="fi" data-fid="${f.id}"><span>${esc(f.name)}${tierTag(f)}</span><small>${esc(t('pickRole_' + f.role))}${picks[f.id] ? ' · ' + esc(t('pickInDesign', {n: picks[f.id]})) : ''}</small></button>`).join('')
+  $('#flowerNote').textContent = (D.flowers || []).some(f => f.photo) ? t('flowerPhotoNote') : '';
+  $('#flowerList').innerHTML = list.length ? list.map(f => `<button type="button" class="fi${f.photo ? ' hasthumb' : ''}" data-fid="${f.id}">${thumb(f)}<span>${esc(f.name)}${tierTag(f)}${isRec(f) ? ` <span class="tag rec">${esc(t('tagPairs'))}</span>` : ''}</span><small>${esc(t('pickRole_' + f.role))}${picks[f.id] ? ' · ' + esc(t('pickInDesign', {n: picks[f.id]})) : ''}</small></button>`).join('')
     : `<p class="muted">${esc(t('pickNoResults'))}</p>`;
 }
 function renderPicker(p) {

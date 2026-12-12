@@ -166,6 +166,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .emailmebtn{width:100%;margin-top:12px;background:var(--accent);border-color:var(--accent);color:var(--kc-white);font-weight:600}
 .emailmebtn:disabled{opacity:.6}
 #leadNotes{min-height:64px;height:64px}
+.fthumb{width:44px;height:56px;object-fit:cover;border:1px solid var(--line);background:var(--soft);flex:0 0 auto}
+.fi.hasthumb{display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center}
+.fi.hasthumb small{grid-column:2}
+.fline.hasthumb{grid-template-columns:44px 1fr auto}
+.fline.hasthumb .fthumb{grid-row:span 2}
+.tag.rec{background:var(--accent);color:var(--kc-white)}
+#flowerNote{margin:0}
+#flowerNote:empty{display:none}
 .namerow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .namerow input{width:100%}
 .emailrow{display:flex;gap:8px}
@@ -323,6 +331,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 <dialog id="flowerDlg"><div class="fdlg">
   <div class="frow"><input id="flowerSearch" type="search" autocomplete="off" enterkeyhint="search"><button type="button" class="fclose" id="flowerClose"></button></div>
   <div class="seg" id="flowerSeg"></div>
+  <p class="muted small" id="flowerNote"></p>
   <div id="flowerList"></div>
 </div></dialog>
 <dialog id="pkgDlg" aria-labelledby="pkgDlgTitle" class="pkgdlg">
