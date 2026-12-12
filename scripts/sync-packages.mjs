@@ -10,7 +10,8 @@ const F = {live: 'fldDmax0tpPOgWcEb', name: 'fldfqTPF2rjvxyQfw', price: 'fldX8iY
   guide: 'fldgq5IO10gegAWF7',   // packages guide text: "Best for: ..." and "Vibe: ..." lines are shown in the estimator
   tags: 'fld1KvvTsirU2mIRM'};   // Estimator Tags (Budget Friendly, Venue Preferred, ...)
 const guideLine = (txt, label) => (String(txt || '').split('\n').find(l => l.toLowerCase().startsWith(label.toLowerCase() + ':')) || '').split(':').slice(1).join(':').trim();
-const token = process.env.AIRTABLE_TOKEN;
+// Trim stray spaces, line breaks and quote marks that sneak in when the secret is pasted
+const token = String(process.env.AIRTABLE_TOKEN || '').trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, '');
 if (!token) { console.error('Set AIRTABLE_TOKEN'); process.exit(1); }
 
 async function all(byId) {
@@ -20,6 +21,8 @@ async function all(byId) {
     if (byId) u.searchParams.set('returnFieldsByFieldId', 'true');
     if (offset) u.searchParams.set('offset', offset);
     const r = await fetch(u, {headers: {Authorization: `Bearer ${token}`}});
+    if (r.status === 401) throw new Error('Airtable did not accept AIRTABLE_TOKEN (401). Re-copy the whole token (it starts with "pat") into the repo secret.');
+    if (r.status === 403 || r.status === 404) throw new Error(`Airtable said ${r.status}: the token needs the data.records:read scope and access to the Custom Orders base.`);
     if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
     const j = await r.json(); out.push(...j.records); offset = j.offset;
   } while (offset);
