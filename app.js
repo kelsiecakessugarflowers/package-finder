@@ -112,7 +112,8 @@ function trimPicks(p) {   // a smaller package: drop the last-added extras
       const k = Math.min(over, picks[id]); picks[id] -= k; over -= k; if (!picks[id]) delete picks[id]; }
   }
 }
-const tierTag = f => f.tier ? ` <span class="tag tier">${esc(t('tier' + f.tier) || f.tier)}</span>` : '';
+// Premium and Luxe both show as "✨ Premium" to customers; the Luxe/Premium split stays internal (prices still differ)
+const tierTag = f => f.tier ? ` <span class="tag tier">${esc(t('tierPremium'))}</span>` : '';
 // "Choose flowers later" (package path): nothing is sent or charged for the flowers they had picked
 const livePicks = () => st.later && st.path === 'package' ? {} : picks;
 // Looks like the quote builder: a card per flower with a quantity, and "+ Add" opens a full list to pick from
@@ -318,7 +319,7 @@ function render() {
     const incl = (D.includes || []).filter(shows).map(line).filter(Boolean), adds = (D.addons || []).filter(shows).map(line).filter(Boolean);
     const guide = [['guideBestFor', p.bestFor], ['guideVibe', p.vibe]].filter(g => g[1]);
     // Premier / Luxe flowers (Airtable "Premium Tier"), named so people know what they are
-    const ex = premiumExamples(D), tierDetail = ex.length && t('premiumFlowers') ? [t('premiumFlowers', {flowers: ex.join(', ')})] : [];
+    const ex = premiumExamples(D), tierDetail = ex.length && t('premiumFlowers') ? [t('premiumFlowers', {flowers: ex.length > 1 ? ex.slice(0, -1).join(', ') + ' and ' + ex[ex.length - 1] : ex.join('')})] : [];
     // A simple style with budget to spare: suggest premier/luxe blooms
     const bmin = budgetMin(), premiumNote = (D.premiumStyles || []).includes(st.style) && bmin !== null && bmin > price && tierDetail.length
       ? `<div class="note premium"><p>${esc(t('notePremiumFlowers', {style: st.style.toLowerCase()}))}</p>${tierDetail.map(x => `<p class="tierline">${esc(x)}</p>`).join('')}</div>` : '';
