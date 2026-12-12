@@ -195,5 +195,7 @@
  "leadNotesPlaceholder": "Leave a quick note for Kelsie before she reviews your final proposal",
  "pickColorNote": "Colors will be finalized along with your final quote and design proposal.",
  "tagPairs": "✿ Recommended",
- "flowerPhotoNote": "Photos are examples. Your flowers are made to order for your design."
+ "flowerPhotoNote": "Photos are examples. Your flowers are made to order for your design.",
+ "nameInvalid": "Please use letters only for your name (no links or symbols).",
+ "buildIncludes": "Includes your custom design proposal, packaging and insured delivery."
 }

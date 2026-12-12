@@ -302,7 +302,8 @@ function render() {
     el.innerHTML = buildTotalNow ? `<div class="est"><div>
       <p class="pkgname">${esc(t('buildName'))}</p>
       <p class="muted" style="margin:2px 0 0">${esc(t('buildCount', {n}))}</p>
-      <p class="price">${esc(priceText(buildTotalNow))}</p></div></div>
+      <p class="price">${esc(priceText(buildTotalNow))}</p>
+      <p class="muted small" style="margin:2px 0 0">${esc(t('buildIncludes'))}</p></div></div>
       ${notes.join('')}
       <p class="note">${esc(t('noteRetainer'))}</p>
       <p class="muted">${esc(t('noteFinal'))}</p>` : `<p class="muted" style="margin:0">${esc(t('buildEmpty'))}</p>` + notes.join('');
@@ -510,12 +511,14 @@ function openEmailBox() {
   if (first) setTimeout(() => first.focus({preventScroll: true}), 400);
 }
 // Optional "Email me this estimate": saves a Price Estimator Leads row (the Airtable automation emails the copy)
+// Same rule as the Worker: names go into an email sent from Kelsie's Gmail, so no links or odd characters
+const okName = v => /^[\p{L}\p{M}][\p{L}\p{M}'’ .-]{0,39}$/u.test(v) && !/(https?|www\.|\.(com|net|org|co|io|ru|xyz))/i.test(v);
 function emailMe() {
   const email = $('#leadEmail').value.trim(), first = $('#leadFirst').value.trim(), last = $('#leadLast').value.trim(), err = $('#leadErr');
   err.hidden = true; $('#leadOk').hidden = true;
   ['#leadFirst', '#leadLast', '#leadEmail'].forEach(x => $(x).classList.remove('bad'));
-  const bad = [!first && '#leadFirst', !last && '#leadLast', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && '#leadEmail'].filter(Boolean);
-  if (bad.length) { bad.forEach(x => $(x).classList.add('bad')); err.textContent = bad.length === 1 && bad[0] === '#leadEmail' ? (t('emailInvalid') || t('missing')) : t('missing'); err.hidden = false; return; }
+  const bad = [!okName(first) && '#leadFirst', !okName(last) && '#leadLast', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && '#leadEmail'].filter(Boolean);
+  if (bad.length) { bad.forEach(x => $(x).classList.add('bad')); err.textContent = bad.length === 1 && bad[0] === '#leadEmail' ? (t('emailInvalid') || t('missing')) : (first && last && bad.every(x => x !== '#leadEmail') ? t('nameInvalid') : t('missing')); err.hidden = false; return; }
   // The flowers: every slot of the package filled, or at least one flower when building from scratch
   const pkgNow = pathsOn && st.path === 'package' && D.packages.find(x => x.name === $('.pkgname')?.textContent);
   if ((st.path === 'build' && !stems()) || (pkgNow && !st.later && !pkgComplete(pkgNow))) {
@@ -541,9 +544,11 @@ async function submitLead(email, first, last) {
       utmSource: new URLSearchParams(location.search).get('utm_source') || ''})});
     const out = await res.json().catch(() => ({}));
     if (res.status === 403) throw new Error('spam');
+    if (out.error === 'name') throw new Error('name');
     leadToken = out.lead || '';   // if saving failed on our side, they still see the estimate; the last page asks for the spam check instead
   } catch (e) {
     btn.disabled = false; btn.textContent = t('emailMeButton');
+    if (String(e.message) === 'name') { err.textContent = t('nameInvalid'); err.hidden = false; return; }
     if (String(e.message) === 'spam') { err.textContent = t('sendError'); err.hidden = false; resetTurnstile('#tsLead'); tsLeadToken = ''; return; }
   }
   leadEmail = email; leadFirst = first; leadLast = last;

@@ -66,12 +66,17 @@ function buildTotal(picks, pro) {
   const C = PRICES.config; let sum = 0;
   for (const [id, n] of Object.entries(picks)) sum += (PRICES.prices[FLOWER[id].group || id] || 0) * n;   // customer-facing flower -> its price group
   if (!sum) return 0;
-  let t = Math.round(sum * (1 + C.insurance) / C.roundTo) * C.roundTo;
+  const flowers = sum * (1 + C.insurance);
+  // Design & delivery fee (proposal, packaging, insured shipping), tuned so a package's flower counts come out near its price
+  let t = Math.round((flowers * (1 + (C.designDeliveryPercent || 0)) + (C.designDeliveryFlat || 0)) / C.roundTo) * C.roundTo;
   if (pro) t = Math.round(t * (1 - DATA.proDiscount) / DATA.proRoundTo) * DATA.proRoundTo;
-  return Math.max(C.minimumPrice, t);   // the minimum order applies to everyone
+  return Math.max(C.buildMinimum || C.minimumPrice, t);   // the build-from-scratch minimum applies to everyone
 }
 const picksText = picks => Object.entries(picks).map(([id, n]) => `${n} x ${FLOWER[id].name} (${FLOWER[id].role})`).join('\n');
 const PATHS = {package: 'Select a package', build: 'Build from scratch'};
+// Names go into the estimate email sent from Kelsie's Gmail: letters, spaces, hyphens, apostrophes and periods only (no links)
+const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M}'’ .-]{0,39}$/u;
+const okName = v => NAME_RE.test(v) && !/(https?|www\.|\.(com|net|org|co|io|ru|xyz))/i.test(v);
 const MAX_PHOTOS = 5, MAX_PHOTO_BYTES = 5 * 1024 * 1024;   // Airtable's direct upload limit is 5 MB per file
 
 export default {
@@ -137,6 +142,9 @@ async function lead(request, env) {
   if (!(await turnstileOk(b.turnstile, request, env))) return json({ok: false, error: 'spam check failed'}, 403);
   const email = s(b.email, 200).toLowerCase();
   if (!EMAIL_RE.test(email)) return json({ok: false, error: 'missing', fields: ['email']}, 400);
+  b.first = s(b.first, 40); b.last = s(b.last, 40);
+  const badNames = [!okName(b.first) && 'first', !okName(b.last) && 'last'].filter(Boolean);
+  if (badNames.length) return json({ok: false, error: 'name', fields: badNames}, 400);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate) ? b.eventDate : undefined;
   const picks = cleanPicks(b.picks), path = PATHS[b.path] || '';
   if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; }   // worked out here, not trusted from the page

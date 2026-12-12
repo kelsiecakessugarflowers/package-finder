@@ -768,5 +768,37 @@
   "birds of paradise",
   "dahlias",
   "hibiscus"
- ]
+ ],
+ "packageSlots": {
+  "The Marguerite": {
+   "statement": 1,
+   "supporting": 3,
+   "filler": 3
+  },
+  "The Bryony": {
+   "statement": 3,
+   "supporting": 8,
+   "filler": 7
+  },
+  "The Thaleia": {
+   "statement": 4,
+   "supporting": 10,
+   "filler": 10
+  },
+  "The Florian": {
+   "statement": 6,
+   "supporting": 12,
+   "filler": 14
+  },
+  "The Aster": {
+   "statement": 10,
+   "supporting": 24,
+   "filler": 20
+  },
+  "The Hortensia": {
+   "statement": 20,
+   "supporting": 40,
+   "filler": 28
+  }
+ }
 }
