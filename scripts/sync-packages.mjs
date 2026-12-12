@@ -51,8 +51,8 @@ async function productsByName() {
   const out = []; let offset;
   do {
     const u = new URL(`https://api.airtable.com/v0/${BASE}/${PRODUCTS}`);
-    // name, Premium Tier, Package Role, labor time, material cost (the last two only ever go to private/flower-prices.json)
-    ['fldSPe33SoxtawPsm', 'fldDFjVlJw9WvdBMi', 'fldEVxWLuBrtjVBDj', 'fldranjCiPGH4Vz16', 'fldVJM3GSsouHKaWC'].forEach(f => u.searchParams.append('fields[]', f));
+    // name, Premium Tier, Package Role, labor time, material cost (those two only ever go to private/flower-prices.json), Active
+    ['fldSPe33SoxtawPsm', 'fldDFjVlJw9WvdBMi', 'fldEVxWLuBrtjVBDj', 'fldranjCiPGH4Vz16', 'fldVJM3GSsouHKaWC', 'fldxM89g0pVHGp74e'].forEach(f => u.searchParams.append('fields[]', f));
     u.searchParams.set('returnFieldsByFieldId', 'true');
     if (offset) u.searchParams.set('offset', offset);
     const r = await fetch(u, {headers: {Authorization: `Bearer ${token}`}});
@@ -75,7 +75,7 @@ const priv = JSON.parse(await readFile('private/flower-prices.json', 'utf8')), P
 const flowers = [], prices = {};
 for (const r of prods || []) {
   const f = r.fields, role = String(sel(f.fldEVxWLuBrtjVBDj)).toLowerCase(), name = String(f.fldSPe33SoxtawPsm || '').trim(), tier = sel(f.fldDFjVlJw9WvdBMi);
-  if (!name || !['statement', 'supporting', 'filler'].includes(role)) continue;
+  if (!name || !['statement', 'supporting', 'filler'].includes(role) || !f.fldxM89g0pVHGp74e) continue;   // unchecked Active = retired row
   flowers.push({id: r.id, name, role, ...(['Premium', 'Luxe'].includes(tier) ? {tier} : {})});
   prices[r.id] = Math.round((((f.fldranjCiPGH4Vz16 || 0) / 3600) * PC.laborRate + (f.fldVJM3GSsouHKaWC || 0)) * PC.markup * PC.customFee * 100) / 100;
 }
