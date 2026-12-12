@@ -1,0 +1,47 @@
+{
+ "_how": "Your wording for the packages. The website shows these instead of the Airtable text, and the sync never touches this file. Leave a line out to use Airtable's text. suitableFor / bestFor / vibe replace those lines; statementText / supportingText / fillerText are shown word for word on the packages page bullets; fitsText is shown word for word under 'Best fit for'.",
+ "The Marguerite": {
+  "suitableFor": "A single-tier cake, or as an accent on larger tiered cakes",
+  "bestFor": "A single-tier cake, or as an accent on a larger tiered cake",
+  "vibe": "Keep it clean and unfussy with a few perfect blossoms",
+  "statementText": "0 or 1 statement flower",
+  "fillerText": "a touch of foliage and filler flowers",
+  "fitsText": [
+   "One tier — A few accent flowers on a one-tier cake",
+   "A scattered design on a one-tier cake",
+   "A focal arrangement on a one-tier cake",
+   "A few accent flowers on a two-tier cake"
+  ]
+ },
+ "The Bryony": {
+  "suitableFor": "Small wedding cakes, a showstopping design on a single-tier cake, and minimal arrangements with big impact",
+  "vibe": "A lush design that doesn't overwhelm a small cake, and doesn't get overwhelmed by a large cake either",
+  "supportingText": "6–8 supporting flowers",
+  "fillerText": "half a dozen foliage and filler flower accents"
+ },
+ "The Thaleia": {
+  "suitableFor": "Three to four tier cakes",
+  "vibe": "This is truly a classic wedding cake floral arrangement with lots of personality and style",
+  "statementText": "4 statements",
+  "supportingText": "8–10 supporting flowers",
+  "fillerText": "7–10 filler flowers and foliage pieces"
+ },
+ "The Florian": {
+  "suitableFor": "Cakes with plenty of floral variety and volume, 3+ tiers",
+  "bestFor": "A grand sized cake is the perfect blank canvas for tumbling cascades and scattered clusters",
+  "vibe": "Very gardeny. Lots of volume, texture, color, and movement",
+  "statementText": "6 statement flowers",
+  "fillerText": "10–14 foliage pieces and filler flowers"
+ },
+ "The Aster": {
+  "vibe": "Now this is a maximalist design rich with detail",
+  "statementText": "10 statement flowers",
+  "fillerText": "15–20 filler flowers and foliage pieces"
+ },
+ "The Hortensia": {
+  "vibe": "The vibe to end all vibes! An abundance of sweet blossoms creates the most showstopping installation on your cake",
+  "statementText": "20 statement flowers",
+  "supportingText": "3 dozen supporting blooms",
+  "fillerText": "2 dozen filler flowers and foliage"
+ }
+}

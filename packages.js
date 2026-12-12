@@ -82,12 +82,12 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
     <div class="body">
       <h2>${esc(p.name)}</h2>
       <p class="for">${desc}</p>
-      ${list([aim(p.statement, T.unitStatement), aim(p.supporting, T.unitSupporting), aim(p.greenery, T.unitFiller)].map(esc))}
+      ${list([p.statementText || aim(p.statement, T.unitStatement), p.supportingText || aim(p.supporting, T.unitSupporting), p.fillerText || aim(p.greenery, T.unitFiller)].map(esc))}
       <div class="price"><small>${esc(pro ? T.embedProStartingAt : T.startingAt)}</small>${money(price(p))}</div>
       <button type="button" class="toggle" aria-expanded="false" aria-controls="more${i}" data-i="${i}">${esc(t('embedMore'))}</button>
       <div class="more" id="more${i}" hidden>
         ${p.vibe ? `<p class="sub">${esc(t('guideVibe'))}</p><p>${esc(p.vibe)}</p>` : ''}
-        ${p.fits?.length ? `<p class="sub">${esc(t('guideFits'))}</p>${list(fitLines(p.fits, t).map(esc))}` : ''}
+        ${p.fitsText?.length ? `<p class="sub">${esc(t('guideFits'))}</p>${list(p.fitsText.map(esc))}` : p.fits?.length ? `<p class="sub">${esc(t('guideFits'))}</p>${list(fitLines(p.fits, t).map(esc))}` : ''}
         <a class="go" target="_top" ${inEstimator ? 'hidden' : ''} href="${esc(D.finderUrl + '?source=packages')}" data-pkg="${esc(p.name)}">${esc(t('embedPackageCta'))}</a>
       </div>
     </div></article>`;
