@@ -115,6 +115,7 @@ are passed along if the visitor arrived with them in the link (for example from 
 
 ## Two ways to start: Select a package / Build from scratch
 
+Turned on by `data.json` > `estimatorPaths: true`; while it's `false`, add `?paths=1` to the estimator link to try it (without it the estimator works as before: packages only, no flower pickers).
 The first card asks how they'd like to start (`?path=package` or `?path=build` skips it; quiz links start on packages).
 
 - **Select a package**: the usual questions and recommended package, then "Choose Your Flowers": exactly the package's

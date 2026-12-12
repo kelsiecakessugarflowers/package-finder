@@ -88,7 +88,7 @@ function daysUntil() {
 const ROLES3 = ['statement', 'supporting', 'filler'];
 const picks = {};          // flowerId -> quantity
 const pq = {};             // search text per picker
-let openKey = '', lastPkgName = '', buildTotalNow = 0, buildSeq = 0, buildTimer, FL = {};
+let pathsOn = false, openKey = '', lastPkgName = '', buildTotalNow = 0, buildSeq = 0, buildTimer, FL = {};
 // Package counts come from the Packages text ("6–8 supporting blooms" -> 8); data.json packageSlots can set exact numbers
 function slotCount(txt) {
   const x = String(txt || '').toLowerCase();
@@ -133,7 +133,7 @@ function results(key) {
     : `<p class="muted small">${esc(t('pickNoResults'))}</p>`;
 }
 function renderPicker(p) {
-  const card = $('#pickCard'), show = st.path === 'build' || (st.path === 'package' && !!p);
+  const card = $('#pickCard'), show = pathsOn && (st.path === 'build' || (st.path === 'package' && !!p));
   card.hidden = !show; if (!show) return;
   const ae = document.activeElement, aeId = ae && ae.classList && ae.classList.contains('psearch') ? ae.id : '';
   if (st.path === 'build') {
@@ -234,7 +234,7 @@ function render() {
   // The estimate appears once size, style and budget are answered (the budget changes the recommendation)
   const build = st.path === 'build';
   document.querySelectorAll('.pathbtn').forEach(b => { b.classList.toggle('on', b.dataset.path === st.path); b.setAttribute('aria-pressed', b.dataset.path === st.path); });
-  $('#afterPath').hidden = !st.path; $('#budgetBox').hidden = build;
+  $('#pathCard').hidden = !pathsOn; $('#afterPath').hidden = !st.path; $('#budgetBox').hidden = build;
   const f = fits(), sug = !build && st.size && st.style !== null && st.budget ? suggested() : null, p = sug && (f.find(x => x.name === st.pkg) || sug);
   if (p && p.name !== lastPkgName) { trimPicks(p); lastPkgName = p.name; }
   renderPicker(p);
@@ -283,7 +283,7 @@ function render() {
     // If their budget is below this package, list the packages that fit the budget first and say so
     const others = f.filter(x => x !== p).sort((a, b) => a.price - b.price), othersKey = 'othersHeading';
     const budgetNote = overBudgetForSize() && t('noteOverBudget') ? `<p class="note">${esc(t('noteOverBudget', {size: size1, price: priceText(priceFor(f[0]))}))}</p>` : '';
-    const upg = st.path === 'package' ? upgradesTotal() : 0, img = (D.packageImages || {})[p.name], price = priceFor({price: p.price + upg});
+    const upg = pathsOn && st.path === 'package' ? upgradesTotal() : 0, img = (D.packageImages || {})[p.name], price = priceFor({price: p.price + upg});
     const tags = q => (q.tags || []).map(x => `<span class="tag soft">${esc(x)}</span>`).join(' ');
     // "Your design will include..." and add-ons: lines in data.json, some only for certain roles or prices
     const shows = x => (!x.onlyFor || x.onlyFor.includes(st.role)) && !(x.hideFor || []).includes(st.role) && !(x.over && price <= x.over);
@@ -482,7 +482,7 @@ function emailMe() {
   const bad = [!first && '#leadFirst', !last && '#leadLast', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && '#leadEmail'].filter(Boolean);
   if (bad.length) { bad.forEach(x => $(x).classList.add('bad')); err.textContent = bad.length === 1 && bad[0] === '#leadEmail' ? (t('emailInvalid') || t('missing')) : t('missing'); err.hidden = false; return; }
   // The flowers: every slot of the package filled, or at least one flower when building from scratch
-  const pkgNow = st.path === 'package' && D.packages.find(x => x.name === $('.pkgname')?.textContent);
+  const pkgNow = pathsOn && st.path === 'package' && D.packages.find(x => x.name === $('.pkgname')?.textContent);
   if ((st.path === 'build' && !stems()) || (pkgNow && !pkgComplete(pkgNow))) {
     err.textContent = t(st.path === 'build' ? 'pickNeedFlowers' : 'pickIncomplete'); err.hidden = false;
     $('#pickCard').scrollIntoView({behavior: 'smooth', block: 'start'}); return;
@@ -501,8 +501,8 @@ async function submitLead(email, first, last) {
     const res = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
       email, first, last, turnstile: tsLeadToken, clientType: role()?.clientType, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '',
       eventDate: st.date, size: st.size, style: st.style || '', budget: st.path === 'build' ? '' : st.budget,
-      packageName: st.path === 'build' ? '' : name, estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + upgradesTotal()}) : 0,
-      path: st.path, picks, pro: isPro(),
+      packageName: st.path === 'build' ? '' : name, estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (pathsOn ? upgradesTotal() : 0)}) : 0,
+      path: pathsOn ? st.path : '', picks, pro: isPro(),
       utmSource: new URLSearchParams(location.search).get('utm_source') || ''})});
     const out = await res.json().catch(() => ({}));
     if (res.status === 403) throw new Error('spam');
@@ -560,8 +560,8 @@ async function submitInquiry() {
     const res = await fetch('/api/inquiry', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
       ...req, role: st.role, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '', size: st.size, eventDate: st.date, pronouns: val('pronouns'), vision: val('vision'), style: st.style || '', budget: st.budget, palette: val('palette'),
       clientType: r.clientType, roleLabel: roleLabel(r), packageId: st.path === 'build' ? '' : pkg?.id || '', packageName: st.path === 'build' ? '' : name,
-      estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (st.path === 'package' ? upgradesTotal() : 0)}) : 0,
-      path: st.path, picks, pro: isPro(),
+      estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (pathsOn && st.path === 'package' ? upgradesTotal() : 0)}) : 0,
+      path: pathsOn ? st.path : '', picks, pro: isPro(),
       utmSource: new URLSearchParams(location.search).get('utm_source') || '', allergen: true, lead: leadToken,
       ...(isPro() ? {bizLink: val('bizLink'), bizCity: val('bizCity'), bizState: val('bizState'),
         resale: val('bizState') === 'FL' ? (document.querySelector('[name=resale]:checked')?.value || '') : '',
@@ -601,7 +601,9 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   if (D.tierOptions.includes(qs)) { st.size = qs; $('#size').value = qs; }
   if (qy === 'notsure') st.style = ''; else if (D.styles.includes(qy)) st.style = qy;
   // ?path=package|build skips the first choice; links that already carry answers (the quiz) start on packages
-  const qp = q.get('path'); st.path = ['package', 'build'].includes(qp) ? qp : (occ || bud || qs || qy) ? 'package' : '';
+  // The two ways in (data.json estimatorPaths, or ?paths=1 to preview); off = packages only, as before
+  pathsOn = !!D.estimatorPaths || q.get('paths') === '1';
+  const qp = q.get('path'); st.path = !pathsOn ? 'package' : ['package', 'build'].includes(qp) ? qp : (occ || bud || qs || qy) ? 'package' : '';
   render();
   history.replaceState({view: 'cake'}, ''); showView('cake'); track('estimator_view');
   loadTurnstile('#tsLead', tok => { tsLeadToken = tok; });
