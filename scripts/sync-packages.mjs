@@ -115,18 +115,20 @@ async function photoFor(att) {
   const r = await fetch(url); if (!r.ok) { console.log('Photo not copied:', att.filename, r.status); return ''; }
   await writeFile(file, Buffer.from(await r.arrayBuffer())); return file;
 }
+// Public data.json only says how much a Premium flower adds; the Premium/Luxe names stay private
+const UP = PC.premiumUpgrades || {Premium: 25, Luxe: 50};
 const cat = await catalogRecords();
 for (const r of cat || []) {
   const f = r.fields, g = (f[C.group] || [])[0], grp = groups[g], name = String(f[C.name] || '').trim();
   if (!f[C.show] || !grp || !name) continue;
-  flowers.push({id: r.id, name, role: grp.role, group: g, ...(grp.tier ? {tier: grp.tier} : {}),
+  flowers.push({id: r.id, name, role: grp.role, group: g, ...(grp.tier ? {premium: UP[grp.tier] || 0} : {}),
     ...(Number.isFinite(f[C.sort]) ? {sort: f[C.sort]} : {}), photo: await photoFor((f[C.photos] || [])[0]), pairs: f[C.pairs] || []});
 }
 const shown = new Set(flowers.map(x => x.id));
 for (const x of flowers) { x.pairs = x.pairs.filter(id => shown.has(id)); if (!x.pairs.length) delete x.pairs; if (!x.photo) delete x.photo; }
 if (!flowers.length) {   // nothing ticked yet: keep using the pricing rows so the pickers aren't empty
   console.log('No Customer-Facing Flowers ticked "Show in Estimator" yet; using Product Pricing names');
-  for (const [id, grp] of Object.entries(groups)) flowers.push({id, name: grp.name, role: grp.role, group: id, ...(grp.tier ? {tier: grp.tier} : {})});
+  for (const [id, grp] of Object.entries(groups)) flowers.push({id, name: grp.name, role: grp.role, group: id, ...(grp.tier ? {premium: UP[grp.tier] || 0} : {})});
 }
 for (const file of await readdir(PHOTO_DIR)) if (!keepPhotos.has(file)) await unlink(`${PHOTO_DIR}/${file}`);   // photos no longer used
 flowers.sort((a, b) => (a.sort ?? 1e9) - (b.sort ?? 1e9) || a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
@@ -137,6 +139,12 @@ if (flowers.length) {
   data.flowers = flowers; priv.prices = prices;
   await writeFile('private/flower-prices.json', JSON.stringify(priv, null, 1) + '\n');
 }
-if (flowerTiers && (flowerTiers.Premium.length || flowerTiers.Luxe.length)) data.flowerTiers = flowerTiers;
+// Example names for the Premium description: one list (customers only ever see "Premium")
+if (flowerTiers && (flowerTiers.Premium.length || flowerTiers.Luxe.length)) {
+  const all = []; for (let i = 0; i < Math.max(flowerTiers.Premium.length, flowerTiers.Luxe.length); i++)
+    for (const n of [flowerTiers.Luxe[i], flowerTiers.Premium[i]]) if (n && !all.includes(n)) all.push(n);
+  data.flowerTiers = {Premium: all};
+}
+delete data.premiumUpgrades;
 await writeFile('data.json', JSON.stringify(data, null, 1) + '\n');
 console.log(`Synced ${packages.length} live packages, ${flowers.length} flowers`);

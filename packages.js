@@ -98,7 +98,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   const sharedIncl = (D.includes || []).filter(x => !perPackage.includes(x.key) && shows(x, {price: 0}))
     .map(x => t(x.key).replace(/^Plus,\s*(\w)/, (_, c) => c.toUpperCase())).filter(Boolean).map(esc);   // "Plus, ..." reads oddly on its own
   // (price-dependent add-ons, like white glove, stay off this general list)
-  const sharedAdds = (D.addons || []).filter(x => !x.over && shows(x, {price: 0})).map(x => esc(t(x.key)) + (x.key === 'addonLuxe' && tierLines.length ? tierLines.map(l => `<br><small>${esc(l)}</small>`).join('') : ''));
+  const sharedAdds = (D.addons || []).filter(x => !x.over && shows(x, {price: 0})).map(x => esc(t(x.key)) + (x.key === 'addonPremium' && tierLines.length ? tierLines.map(l => `<br><small>${esc(l)}</small>`).join('') : ''));
   const shared = document.getElementById('shared');
   shared.innerHTML = `${t('sharedHeading') ? `<h2>${esc(t('sharedHeading'))}</h2>` : ''}${examples}
     ${sharedIncl.length ? list(sharedIncl) : ''}
