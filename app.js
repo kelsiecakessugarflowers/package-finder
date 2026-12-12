@@ -356,7 +356,7 @@ document.addEventListener('click', e => {
   const pathBtn = e.target.closest('[data-path]'), add = e.target.closest('[data-add]'), qb = e.target.closest('[data-q]');
   if (pathBtn && pathBtn.dataset.path !== st.path) {
     st.path = pathBtn.dataset.path; lastPkgName = ''; track('estimator_change', {field: 'path', value: st.path});
-    picksChanged(); $('#cakeCard').scrollIntoView({behavior: 'smooth', block: 'start'});
+    picksChanged(); (st.path === 'build' ? $('#pickCard') : $('#estimateCard')).scrollIntoView({behavior: 'smooth', block: 'start'});
   }
   if (add) {
     const id = add.dataset.add, fl = FL[id], p = st.path === 'package' && $('.pkgname') && D.packages.find(x => x.name === $('.pkgname').textContent);
