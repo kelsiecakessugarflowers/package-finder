@@ -51,7 +51,8 @@ async function productsByName() {
   const out = []; let offset;
   do {
     const u = new URL(`https://api.airtable.com/v0/${BASE}/${PRODUCTS}`);
-    ['fldSPe33SoxtawPsm', 'fldDFjVlJw9WvdBMi'].forEach(f => u.searchParams.append('fields[]', f));   // name, Premium Tier
+    // name, Premium Tier, Package Role, labor time, material cost (the last two only ever go to private/flower-prices.json)
+    ['fldSPe33SoxtawPsm', 'fldDFjVlJw9WvdBMi', 'fldEVxWLuBrtjVBDj', 'fldranjCiPGH4Vz16', 'fldVJM3GSsouHKaWC'].forEach(f => u.searchParams.append('fields[]', f));
     u.searchParams.set('returnFieldsByFieldId', 'true');
     if (offset) u.searchParams.set('offset', offset);
     const r = await fetch(u, {headers: {Authorization: `Bearer ${token}`}});
@@ -66,8 +67,26 @@ const prods = await productsByName();
 const flowerTiers = prods && {Premium: [], Luxe: []};
 for (const r of prods || []) { const tier = r.fields.fldDFjVlJw9WvdBMi?.name || r.fields.fldDFjVlJw9WvdBMi, name = r.fields.fldSPe33SoxtawPsm; if (flowerTiers[tier] && name) { const n = cleanFlower(name); if (!flowerTiers[tier].includes(n)) flowerTiers[tier].push(n); } }
 
+// Flowers for the estimator's pickers ("Select a package" / "Build from scratch").
+// Public data.json gets names, roles and Premium/Luxe tiers only. Per-stem prices are worked out here with the
+// quote builder's formula and written to private/flower-prices.json, which the Worker reads and never serves.
+const sel = v => (v && v.name) || v || '';
+const priv = JSON.parse(await readFile('private/flower-prices.json', 'utf8')), PC = priv.config;
+const flowers = [], prices = {};
+for (const r of prods || []) {
+  const f = r.fields, role = String(sel(f.fldEVxWLuBrtjVBDj)).toLowerCase(), name = String(f.fldSPe33SoxtawPsm || '').trim(), tier = sel(f.fldDFjVlJw9WvdBMi);
+  if (!name || !['statement', 'supporting', 'filler'].includes(role)) continue;
+  flowers.push({id: r.id, name, role, ...(['Premium', 'Luxe'].includes(tier) ? {tier} : {})});
+  prices[r.id] = Math.round((((f.fldranjCiPGH4Vz16 || 0) / 3600) * PC.laborRate + (f.fldVJM3GSsouHKaWC || 0)) * PC.markup * PC.customFee * 100) / 100;
+}
+flowers.sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
+
 const data = JSON.parse(await readFile('data.json', 'utf8'));   // keeps every other setting
 data.packages = packages;
+if (flowers.length) {
+  data.flowers = flowers; priv.prices = prices;
+  await writeFile('private/flower-prices.json', JSON.stringify(priv, null, 1) + '\n');
+}
 if (flowerTiers && (flowerTiers.Premium.length || flowerTiers.Luxe.length)) data.flowerTiers = flowerTiers;
 await writeFile('data.json', JSON.stringify(data, null, 1) + '\n');
-console.log(`Synced ${packages.length} live packages`);
+console.log(`Synced ${packages.length} live packages, ${flowers.length} flowers`);

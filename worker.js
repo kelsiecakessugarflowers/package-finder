@@ -1,3 +1,5 @@
+import PRICES from './private/flower-prices.json';   // per-stem prices: bundled into the Worker, never served
+import DATA from './data.json';
 // Price Estimator inquiry endpoint (Cloudflare Worker).
 // Everything else on the site is static files (index.html, data.json, photos...), served by Cloudflare as before.
 //
@@ -36,7 +38,7 @@ const L = {   // Airtable "Price Estimator Leads" field IDs
   email: 'fldQrwunBwI1uJpZy', clientType: 'fld9e7kz45dgD63op', eventType: 'fldcXVVjMBwFYTAq7', eventDate: 'fldrwEPfJuO81VowU',
   size: 'fldIKhFHXsekDWqpk', style: 'fldyXSKAc0MKaSwEC', budget: 'fldpceXldthwtL05K', pkg: 'fldlfTGwa5ZjAmVy3', estimate: 'fldj34iPXEjPAVhu3',
   sent: 'flduV2t6Hze057aLS', project: 'fldfYBWj66RH9xbQ4', utm: 'fld6KDRIy0OIslpPf', submitted: 'fldZ59O4j8PtJZbim',
-  first: 'fld607cZQPPW9tz8K', last: 'fld4yiumetModg7pP',
+  first: 'fld607cZQPPW9tz8K', last: 'fld4yiumetModg7pP', path: 'fld7Fq3e23qi2KjbW', flowers: 'fldGQkvGpCZqca34e',
 };
 const Q = {   // Airtable "Quiz Leads" field IDs
   email: 'fldaDSIaCWJlwngJ0', first: 'fld8qC5aGabP6kU89', result: 'fldYDwOJd4ZBVooxP', role: 'fldohQ9loStlmDzHQ', timeline: 'fldN3xaMB8mD86y7t',
@@ -50,11 +52,35 @@ const cors = request => { const o = request.headers.get('Origin') || '';
 const EVENT_TYPES = ['Wedding', 'Birthday', 'Holiday Party', 'Other'];
 const s = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// ---- Flower pickers ("Select a package" / "Build from scratch") ----
+const FLOWER = Object.fromEntries((DATA.flowers || []).map(f => [f.id, f]));
+function cleanPicks(p) {   // {flowerId: quantity} -> only known flowers, whole numbers 1-500
+  const out = {}; if (!p || typeof p !== 'object') return out;
+  for (const [id, q] of Object.entries(p).slice(0, 200)) { const n = Math.floor(Number(q)); if (FLOWER[id] && n > 0) out[id] = Math.min(n, 500); }
+  return out;
+}
+// Same as the quote builder: stems x per-stem price, + insurance, rounded to $5, never under the minimum order.
+// Pro roles get the same discount as package prices.
+function buildTotal(picks, pro) {
+  const C = PRICES.config; let sum = 0;
+  for (const [id, n] of Object.entries(picks)) sum += (PRICES.prices[id] || 0) * n;
+  if (!sum) return 0;
+  let t = Math.round(sum * (1 + C.insurance) / C.roundTo) * C.roundTo;
+  if (pro) t = Math.round(t * (1 - DATA.proDiscount) / DATA.proRoundTo) * DATA.proRoundTo;
+  return Math.max(C.minimumPrice, t);   // the minimum order applies to everyone
+}
+const picksText = picks => Object.entries(picks).map(([id, n]) => `${n} x ${FLOWER[id].name} (${FLOWER[id].role})`).join('\n');
+const PATHS = {package: 'Select a package', build: 'Build from scratch'};
 const MAX_PHOTOS = 5, MAX_PHOTO_BYTES = 5 * 1024 * 1024;   // Airtable's direct upload limit is 5 MB per file
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/build-estimate') {   // running total only: the browser never gets per-flower prices
+      if (request.method !== 'POST') return json({ok: false, error: 'POST only'}, 405);
+      const b = await request.json().catch(() => null);
+      return json({ok: true, total: buildTotal(cleanPicks(b && b.picks), !!(b && b.pro))});
+    }
     if (url.pathname === '/api/lead') {
       if (request.method !== 'POST') return json({ok: false, error: 'POST only'}, 405);
       try { return await lead(request, env); }
@@ -111,10 +137,13 @@ async function lead(request, env) {
   const email = s(b.email, 200).toLowerCase();
   if (!EMAIL_RE.test(email)) return json({ok: false, error: 'missing', fields: ['email']}, 400);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate) ? b.eventDate : undefined;
+  const picks = cleanPicks(b.picks), path = PATHS[b.path] || '';
+  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; }   // worked out here, not trusted from the page
   const fields = {
     [L.email]: email, [L.first]: s(b.first, 80), [L.last]: s(b.last, 80), [L.clientType]: s(b.clientType, 40), [L.eventType]: EVENT_TYPES.includes(b.eventType) ? (b.eventType === 'Other' && s(b.eventOther, 120) ? 'Other: ' + s(b.eventOther, 120) : b.eventType) : '',
     [L.eventDate]: date, [L.size]: s(b.size, 20), [L.style]: s(b.style, 40) || 'Not sure yet', [L.budget]: s(b.budget, 40),
     [L.pkg]: s(b.packageName, 60), [L.estimate]: Number(b.estimate) || undefined, [L.utm]: s(b.utmSource, 80), [L.submitted]: new Date().toISOString(),
+    ...(path ? {[L.path]: path, [L.flowers]: picksText(picks)} : {}),
   };
   // One row per email: a second visit updates the same row
   const r = await fetch(`https://api.airtable.com/v0/${env.AIRTABLE_BASE}/${env.LEADS_TABLE}`, {

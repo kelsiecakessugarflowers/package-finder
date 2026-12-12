@@ -3,7 +3,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // style: null = not chosen yet, '' = "Not sure yet"
-const st = {role: '', eventType: '', date: '', size: '', style: null, budget: '', pkg: ''};
+const st = {role: '', eventType: '', date: '', size: '', style: null, budget: '', pkg: '', path: ''};   // path: 'package' | 'build'
 let dateTouched = false;   // true once they've picked a date (the field starts blank)
 let D, T, direct = false, emailMode = false, anyway = false, tsToken = '', view = 'cake';
 // Pages: 'cake' (questions + email, which unlocks the estimate) -> 'details' (estimate, what's included, rest of the inquiry)
@@ -81,10 +81,92 @@ function daysUntil() {
   return Math.round((new Date(y, m - 1, d) - today) / 86400000);
 }
 // Why this visitor goes to the shop instead ('date' or 'budget'), or '' for a custom inquiry
+// ---- Flower pickers ----
+// "Select a package": choose exactly the package's statement / supporting / filler counts (Premium and Luxe
+// flowers add config premiumUpgrades per stem, like the quote builder). "Build from scratch": any flowers, any
+// quantities; the Worker works out the total (/api/build-estimate) so per-flower prices never reach the page.
+const ROLES3 = ['statement', 'supporting', 'filler'];
+const picks = {};          // flowerId -> quantity
+const pq = {};             // search text per picker
+let openKey = '', lastPkgName = '', buildTotalNow = 0, buildSeq = 0, buildTimer, FL = {};
+// Package counts come from the Packages text ("6–8 supporting blooms" -> 8); data.json packageSlots can set exact numbers
+function slotCount(txt) {
+  const x = String(txt || '').toLowerCase();
+  let m = x.match(/(\d+)\s*[-–]\s*(\d+)/); if (m) return +m[2];
+  if (/dozens/.test(x)) return 24;
+  if (/touch|a few/.test(x)) return 3;
+  m = x.match(/(\d+)/); return m ? +m[1] : 0;
+}
+function slotsFor(p) {
+  const o = (D.packageSlots || {})[p.name] || {};
+  return {statement: o.statement ?? slotCount(p.statement), supporting: o.supporting ?? slotCount(p.supporting), filler: o.filler ?? slotCount(p.greenery)};
+}
+const chosen = r => Object.entries(picks).reduce((a, [id, n]) => a + (FL[id]?.role === r ? n : 0), 0);
+const stems = () => Object.values(picks).reduce((a, n) => a + n, 0);
+const upgradesTotal = () => Object.entries(picks).reduce((a, [id, n]) => a + ((D.premiumUpgrades || {})[FL[id]?.tier] || 0) * n, 0);
+const pkgComplete = p => { const sl = slotsFor(p); return ROLES3.every(r => chosen(r) === sl[r]); };
+function trimPicks(p) {   // a smaller package: drop the last-added extras
+  const sl = slotsFor(p);
+  for (const r of ROLES3) {
+    let over = chosen(r) - sl[r];
+    for (const id of Object.keys(picks).reverse()) { if (over <= 0) break; if (FL[id]?.role !== r) continue;
+      const k = Math.min(over, picks[id]); picks[id] -= k; over -= k; if (!picks[id]) delete picks[id]; }
+  }
+}
+const tierTag = f => f.tier ? ` <span class="tag tier">${esc(t('tier' + f.tier) || f.tier)}</span>` : '';
+function pickerBlock(r, need) {   // r = role, or '' for build from scratch (no limit)
+  const key = r || 'all', have = r ? chosen(r) : stems(), full = !!r && have >= need;
+  const rows = Object.entries(picks).filter(([id]) => !r || FL[id]?.role === r);
+  return `<div class="picker">
+    ${r ? `<div class="pickhead"><b>${esc(t('pickRole_' + r))}</b><span class="${have === need ? 'done' : ''}">${esc(t('pickCount', {n: have, need}))}</span></div>` : ''}
+    ${rows.map(([id, n]) => `<div class="pickrow"><span class="pname">${esc(FL[id].name)}${tierTag(FL[id])}${r ? '' : ` <small>${esc(t('pickRoleShort_' + FL[id].role))}</small>`}</span>
+      <span class="qty"><button type="button" data-q="-1" data-id="${id}" aria-label="${esc(t('pickLess'))}">−</button><b>${n}</b><button type="button" data-q="1" data-id="${id}"${full ? ' disabled' : ''} aria-label="${esc(t('pickMore'))}">+</button></span></div>`).join('')}
+    ${full ? '' : `<input class="psearch" id="ps_${key}" data-key="${key}" placeholder="${esc(t('pickSearch'))}" value="${esc(pq[key] || '')}" autocomplete="off" enterkeyhint="search"><div class="presults" id="pr_${key}"></div>`}
+  </div>`;
+}
+function results(key) {
+  document.querySelectorAll('.presults').forEach(b => { if (b.id !== 'pr_' + key) b.innerHTML = ''; });
+  const box = $('#pr_' + key); if (!box) return;
+  const q = (pq[key] || '').trim().toLowerCase();
+  const m = (D.flowers || []).filter(f => (key === 'all' || f.role === key) && (!q || f.name.toLowerCase().includes(q)));
+  box.innerHTML = m.length ? m.map(f => `<button type="button" class="pres" data-add="${f.id}" data-key="${key}">${esc(f.name)}${tierTag(f)}${key === 'all' ? ` <small>${esc(t('pickRoleShort_' + f.role))}</small>` : ''}</button>`).join('')
+    : `<p class="muted small">${esc(t('pickNoResults'))}</p>`;
+}
+function renderPicker(p) {
+  const card = $('#pickCard'), show = st.path === 'build' || (st.path === 'package' && !!p);
+  card.hidden = !show; if (!show) return;
+  const ae = document.activeElement, aeId = ae && ae.classList && ae.classList.contains('psearch') ? ae.id : '';
+  if (st.path === 'build') {
+    $('#pickHeading').textContent = t('pickHeadingBuild'); $('#pickHint').textContent = t('pickHintBuild');
+    $('#pickBody').innerHTML = pickerBlock('', 0);
+  } else {
+    const sl = slotsFor(p);
+    $('#pickHeading').textContent = t('pickHeadingPackage'); $('#pickHint').textContent = t('pickHintPackage', {package: p.name});
+    $('#pickBody').innerHTML = ROLES3.filter(r => sl[r] > 0).map(r => pickerBlock(r, sl[r])).join('');
+  }
+  if (aeId && $('#' + aeId)) { const el = $('#' + aeId), n = el.value.length; el.focus({preventScroll: true}); try { el.setSelectionRange(n, n); } catch (e) {} }
+  if (openKey) results(openKey);
+}
+function picksChanged() {
+  if (st.path === 'build') scheduleBuild();
+  render();
+}
+function scheduleBuild() {
+  clearTimeout(buildTimer);
+  buildTimer = setTimeout(async () => {
+    const seq = ++buildSeq;
+    if (!stems()) { buildTotalNow = 0; render(); return; }
+    const r = await fetch('/api/build-estimate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({picks, pro: isPro()})})
+      .then(x => x.json()).catch(() => null);
+    if (seq !== buildSeq) return;   // a newer change is on its way
+    buildTotalNow = r && r.ok ? r.total : 0; render(); trackResult();
+  }, 250);
+}
+
 function shopReason() {
   const n = daysUntil();
   if (n !== null && n >= 0 && n < D.leadTime.shopUnderDays) return 'date';
-  if (st.budget === D.shopBudget) return 'budget';
+  if (st.path !== 'build' && st.budget === D.shopBudget) return 'budget';
   return '';
 }
 
@@ -150,7 +232,12 @@ function render() {
 
   const el = $('#estimate'), cta = $('#barCta'), bar = $('#barPrice'), shop = shopReason(), n = daysUntil();
   // The estimate appears once size, style and budget are answered (the budget changes the recommendation)
-  const f = fits(), sug = st.size && st.style !== null && st.budget ? suggested() : null, p = sug && (f.find(x => x.name === st.pkg) || sug);
+  const build = st.path === 'build';
+  document.querySelectorAll('.pathbtn').forEach(b => { b.classList.toggle('on', b.dataset.path === st.path); b.setAttribute('aria-pressed', b.dataset.path === st.path); });
+  $('#afterPath').hidden = !st.path; $('#budgetBox').hidden = build;
+  const f = fits(), sug = !build && st.size && st.style !== null && st.budget ? suggested() : null, p = sug && (f.find(x => x.name === st.pkg) || sug);
+  if (p && p.name !== lastPkgName) { trimPicks(p); lastPkgName = p.name; }
+  renderPicker(p);
   const notes = [];
   if (shop) notes.push(`<p class="note shop">${esc(t(shop === 'date' ? 'shopDate' : 'shopBudget'))}<br><a target="_blank" rel="noopener" href="${esc(D.shopUrl)}" data-cta="shop">${esc(t('barShop'))}</a></p>`);
   else if (n !== null && n >= 0 && n < D.leadTime.minimumWeeks * 7) notes.push(`<p class="note">${esc(t('noteShort', {minWeeks: D.leadTime.minimumWeeks}))}</p>`);
@@ -173,11 +260,21 @@ function render() {
   ['Role', 'EventType', 'Date', 'Size', 'Style', 'Budget'].forEach(k => { $('#hint' + k).textContent = t('hint' + k, hv); });
   $('#retainerNote').textContent = t('noteRetainer');
   // Email mode: the email box is the inquiry; "inquire anyway" (shop route) opens it too
-  $('#emailMe').hidden = !(p && !shop) && !(emailMode && anyway); if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
+  $('#emailMe').hidden = !((build ? buildTotalNow > 0 : p) && !shop) && !(emailMode && anyway); if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
   if (!$('#submitBtn').disabled) $('#submitBtn').textContent = t('barSend');   // a submit button at the end of the form too
   if (!$('#allPk1') && t('seeAllPackages')) $('#hintBudget').insertAdjacentHTML('afterend', `<a href="#" class="allpk" id="allPk1" data-act="packages">${esc(t('seeAllPackages'))}</a>`);
 
-  if (!p) {
+  if (build) {
+    const n = stems();
+    el.innerHTML = buildTotalNow ? `<div class="est"><div>
+      <p class="pkgname">${esc(t('buildName'))}</p>
+      <p class="muted" style="margin:2px 0 0">${esc(t('buildCount', {n}))}</p>
+      <p class="price">${esc(priceText(buildTotalNow))}</p></div></div>
+      ${notes.join('')}
+      <p class="note">${esc(t('noteRetainer'))}</p>
+      <p class="muted">${esc(t('noteFinal'))}</p>` : `<p class="muted" style="margin:0">${esc(t('buildEmpty'))}</p>` + notes.join('');
+    bar.innerHTML = buildTotalNow ? `${esc(priceText(buildTotalNow))}<small>${esc(t('buildName'))}</small>` : `<small style="white-space:normal">${esc(t('buildEmpty'))}</small>`;
+  } else if (!p) {
     el.innerHTML = `<p class="muted" style="margin:0">${esc(t('estimateEmpty'))}</p>` + notes.join('');
     bar.innerHTML = `<small style="white-space:normal">${esc(t('barEmpty'))}</small>`;
   } else {
@@ -186,7 +283,7 @@ function render() {
     // If their budget is below this package, list the packages that fit the budget first and say so
     const others = f.filter(x => x !== p).sort((a, b) => a.price - b.price), othersKey = 'othersHeading';
     const budgetNote = overBudgetForSize() && t('noteOverBudget') ? `<p class="note">${esc(t('noteOverBudget', {size: size1, price: priceText(priceFor(f[0]))}))}</p>` : '';
-    const img = (D.packageImages || {})[p.name], price = priceFor(p);
+    const upg = st.path === 'package' ? upgradesTotal() : 0, img = (D.packageImages || {})[p.name], price = priceFor({price: p.price + upg});
     const tags = q => (q.tags || []).map(x => `<span class="tag soft">${esc(x)}</span>`).join(' ');
     // "Your design will include..." and add-ons: lines in data.json, some only for certain roles or prices
     const shows = x => (!x.onlyFor || x.onlyFor.includes(st.role)) && !(x.hideFor || []).includes(st.role) && !(x.over && price <= x.over);
@@ -205,6 +302,7 @@ function render() {
       <p class="muted" style="margin:2px 0 0">${esc(t('forYour', {cake}))}</p>
       <p class="price">${esc(priceText(price))}</p></div></div>
       ${budgetNote}
+      ${upg ? `<p class="note">${esc(t('noteUpgrades', {amount: money(upg)}))}</p>` : ''}
       ${guide.length ? `<dl class="guide">${guide.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
       ${incl.length ? `<p class="sub">${esc(t('includes'))}</p><ul class="inc">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonLuxe' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
@@ -224,13 +322,14 @@ function render() {
   if (view === 'cake') {
     if (shop) bar.innerHTML = '';
     if (shop) { cta.textContent = t('barShop'); cta.href = D.shopUrl; cta.dataset.cta = 'shop'; cta.target = '_blank'; cta.rel = 'noopener'; }
-    else if (!p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
+    else if (build ? !buildTotalNow : !p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
     else if (direct) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = 'next'; }   // to the inquiry page
     else if (emailMode) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = 'email'; }   // to the name + email box
     else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }  // Fillout
   } else if (!p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
   else if (direct) { cta.textContent = t('barSend'); cta.href = '#'; cta.dataset.cta = 'send'; }
   else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }
+  $('#t-cardEstimate').textContent = t(build && t('cardEstimateBuild') ? 'cardEstimateBuild' : 'cardEstimate');
   if (view === 'details') renderSummary();
 }
 
@@ -247,12 +346,31 @@ document.addEventListener('change', e => {
   const id = e.target.id; if (!['role', 'eventType', 'date', 'size', 'budget'].includes(id)) return;
   st[id] = e.target.value;
   if (id === 'date') { dateTouched = !!st.date; $('#dateErr').hidden = true; }
+  if (id === 'role' && st.path === 'build') scheduleBuild();   // bakers and vendors get pro pricing
   if (id === 'size' || id === 'style') st.pkg = '';
   if (id !== 'date') track('estimator_change', {field: id, value: st[id] || (id === 'style' && st.style === '' ? 'not sure' : '')});
   render(); trackResult();
 });
 document.addEventListener('click', e => {
   const tile = e.target.closest('.tile'), pkg = e.target.closest('.pkg'), link = e.target.closest('[data-cta]');
+  const pathBtn = e.target.closest('[data-path]'), add = e.target.closest('[data-add]'), qb = e.target.closest('[data-q]');
+  if (pathBtn && pathBtn.dataset.path !== st.path) {
+    st.path = pathBtn.dataset.path; lastPkgName = ''; track('estimator_change', {field: 'path', value: st.path});
+    picksChanged(); $('#cakeCard').scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+  if (add) {
+    const id = add.dataset.add, fl = FL[id], p = st.path === 'package' && $('.pkgname') && D.packages.find(x => x.name === $('.pkgname').textContent);
+    if (fl && !(p && chosen(fl.role) >= slotsFor(p)[fl.role])) {
+      picks[id] = (picks[id] || 0) + 1; pq[add.dataset.key] = ''; openKey = '';
+      track('estimator_change', {field: 'flower', value: fl.name}); picksChanged();
+      const again = $('#ps_' + add.dataset.key); if (again) again.focus({preventScroll: true});   // ready for the next one
+    }
+  } else if (openKey && !e.target.closest('.picker')) { openKey = ''; document.querySelectorAll('.presults').forEach(b => { b.innerHTML = ''; }); }
+  if (qb) {
+    const id = qb.dataset.id, n = (picks[id] || 0) + Number(qb.dataset.q);
+    if (n > 0) picks[id] = n; else delete picks[id];
+    picksChanged();
+  }
   if (e.target.closest('#styleBtn')) $('#styleDlg').showModal();
   if (e.target.closest('[data-act=packages]')) {   // the packages embed, without its own buttons (they'd leave this page)
     e.preventDefault(); const f = $('#pkgFrame'), src = 'packages.html?in=estimator' + (isPro() ? '&for=pro' : '');
@@ -273,6 +391,10 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-act=emailme]')) emailMe();
   const rm = e.target.closest('[data-rm]'); if (rm) { photos.splice(+rm.dataset.rm, 1); renderThumbs(); }
 });
+
+// Flower pickers: search as they type; results stay open until they click elsewhere
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.classList.contains('psearch') && e.target.dataset.key; if (!k) return; pq[k] = e.target.value; openKey = k; results(k); });
+document.addEventListener('focusin', e => { if (!e.target.classList || !e.target.classList.contains('psearch')) return; openKey = e.target.dataset.key; results(openKey); });
 
 // Clear a highlight as soon as the field is filled in
 document.addEventListener('change', async e => {
@@ -359,6 +481,12 @@ function emailMe() {
   ['#leadFirst', '#leadLast', '#leadEmail'].forEach(x => $(x).classList.remove('bad'));
   const bad = [!first && '#leadFirst', !last && '#leadLast', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && '#leadEmail'].filter(Boolean);
   if (bad.length) { bad.forEach(x => $(x).classList.add('bad')); err.textContent = bad.length === 1 && bad[0] === '#leadEmail' ? (t('emailInvalid') || t('missing')) : t('missing'); err.hidden = false; return; }
+  // The flowers: every slot of the package filled, or at least one flower when building from scratch
+  const pkgNow = st.path === 'package' && D.packages.find(x => x.name === $('.pkgname')?.textContent);
+  if ((st.path === 'build' && !stems()) || (pkgNow && !pkgComplete(pkgNow))) {
+    err.textContent = t(st.path === 'build' ? 'pickNeedFlowers' : 'pickIncomplete'); err.hidden = false;
+    $('#pickCard').scrollIntoView({behavior: 'smooth', block: 'start'}); return;
+  }
   // Email mode: this is their inquiry, so the event date is required
   if (emailMode && !dateTouched) { $('#date').classList.add('bad'); $('#dateErr').hidden = false; err.textContent = t('missing'); err.hidden = false;
     $('#date').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
@@ -372,7 +500,9 @@ async function submitLead(email, first, last) {
   try {
     const res = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
       email, first, last, turnstile: tsLeadToken, clientType: role()?.clientType, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '',
-      eventDate: st.date, size: st.size, style: st.style || '', budget: st.budget, packageName: name, estimate: pkg ? priceFor(pkg) : 0,
+      eventDate: st.date, size: st.size, style: st.style || '', budget: st.path === 'build' ? '' : st.budget,
+      packageName: st.path === 'build' ? '' : name, estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + upgradesTotal()}) : 0,
+      path: st.path, picks, pro: isPro(),
       utmSource: new URLSearchParams(location.search).get('utm_source') || ''})});
     const out = await res.json().catch(() => ({}));
     if (res.status === 403) throw new Error('spam');
@@ -451,6 +581,7 @@ async function submitInquiry() {
 Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).then(([d, copy]) => {
   D = d; T = copy; loadGtm(d.gtmId);
   { const x = new Date(); $('#date').min = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
+  FL = Object.fromEntries((d.flowers || []).map(x => [x.id, x]));
   direct = d.inquiry.mode === 'direct' || new URLSearchParams(location.search).has('direct');
   emailMode = !direct && d.inquiry.mode === 'email';   // no inquiry form: the name + email box is the inquiry
   renderStatic();
@@ -467,6 +598,8 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   if (/^\d{4}-\d{2}-\d{2}$/.test(qd || '')) { st.date = qd; $('#date').value = qd; dateTouched = true; }
   if (D.tierOptions.includes(qs)) { st.size = qs; $('#size').value = qs; }
   if (qy === 'notsure') st.style = ''; else if (D.styles.includes(qy)) st.style = qy;
+  // ?path=package|build skips the first choice; links that already carry answers (the quiz) start on packages
+  const qp = q.get('path'); st.path = ['package', 'build'].includes(qp) ? qp : (occ || bud || qs || qy) ? 'package' : '';
   render();
   history.replaceState({view: 'cake'}, ''); showView('cake'); track('estimator_view');
   loadTurnstile('#tsLead', tok => { tsLeadToken = tok; });

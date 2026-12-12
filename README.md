@@ -113,6 +113,25 @@ Add `?for=pro` to the iframe address on a trade page to show pro pricing. The fi
 `utm_source`, `ck_subscriber_id`, `first_name`, `last_name`, `email`, `phone` and `event_date`
 are passed along if the visitor arrived with them in the link (for example from a Kit email).
 
+## Two ways to start: Select a package / Build from scratch
+
+The first card asks how they'd like to start (`?path=package` or `?path=build` skips it; quiz links start on packages).
+
+- **Select a package**: the usual questions and recommended package, then "Choose Your Flowers": exactly the package's
+  statement, supporting and filler counts. The counts are the top of each range in the Packages text ("6–8 supporting
+  blooms" = 8, "Dozens" = 24, "a touch" = 3). To set exact numbers, add them to `data.json` > `packageSlots`, e.g.
+  `"The Aster": {"statement": 10, "supporting": 30, "filler": 20}`. Premium and Luxe flowers add
+  `data.json` > `premiumUpgrades` per stem (same as the quote builder).
+- **Build from scratch**: no budget question; search all flowers and set quantities. The page shows a running total
+  only. The Worker works it out (`/api/build-estimate`) from `private/flower-prices.json`: per stem
+  `((labor hours x laborRate) + material) x markup x customFee`, + insurance, rounded to $5, pro discount for bakers
+  and vendors, never under the minimum order. That file is never served (`.assetsignore`), and the browser never
+  sees per-flower prices.
+- The flower list (`data.json` > `flowers`: names, roles, tiers) and the private prices come from the Product Pricing
+  table (flowers with a Package Role) when you run "Sync packages from Airtable". The formula numbers live in
+  `private/flower-prices.json` > `config`; keep them in step with the quote builder's config.
+- Price Estimator Leads gets "Estimator Path" and "Flowers Chosen" (e.g. `3 x Anemone or Poppy (statement)`).
+
 ## Built-in inquiry form (replaces Fillout)
 
 "Request final quote" can either open Fillout (`inquiry.mode: "fillout"`), use only the name + email box (`"email"`, the current setting) or send the
