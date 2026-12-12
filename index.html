@@ -170,15 +170,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
   <h1 class="title" id="t-title"></h1>
   <p class="intro" id="t-intro"></p>
 
-  <!-- Two ways in: a package (choose its flowers) or build from scratch -->
-  <section id="pathCard">
-    <h2 id="t-pathHeading"></h2>
-    <div class="paths">
-      <button type="button" class="pathbtn" data-path="package"><b id="t-pathPackage"></b><small id="t-pathPackageSub"></small></button>
-      <button type="button" class="pathbtn" data-path="build"><b id="t-pathBuild"></b><small id="t-pathBuildSub"></small></button>
-    </div>
-  </section>
-  <div id="afterPath" hidden>
   <section id="cakeCard">
     <h2 id="t-cardCake"></h2>
     <label for="eventType" id="t-labelEventType"></label>
@@ -206,6 +197,16 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     </div>
     <div id="cakeNotes" aria-live="polite"></div>
   </section>
+
+  <!-- Two ways in: a package (choose its flowers) or build from scratch -->
+  <section id="pathCard">
+    <h2 id="t-pathHeading"></h2>
+    <div class="paths">
+      <button type="button" class="pathbtn" data-path="package"><b id="t-pathPackage"></b><small id="t-pathPackageSub"></small></button>
+      <button type="button" class="pathbtn" data-path="build"><b id="t-pathBuild"></b><small id="t-pathBuildSub"></small></button>
+    </div>
+  </section>
+  <div id="afterPath" hidden>
 
   <!-- Flower pickers: exactly the package's counts, or anything (build from scratch) -->
   <section id="pickCard" hidden>
