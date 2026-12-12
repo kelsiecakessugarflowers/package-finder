@@ -3,7 +3,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // style: null = not chosen yet, '' = "Not sure yet"
-const st = {role: '', eventType: '', date: '', size: '', style: null, budget: '', pkg: '', path: ''};   // path: 'package' | 'build'
+const st = {role: '', eventType: '', date: '', size: '', style: null, budget: '', pkg: '', path: '', later: false};   // path: 'package' | 'build'
 let dateTouched = false;   // true once they've picked a date (the field starts blank)
 let D, T, direct = false, emailMode = false, anyway = false, tsToken = '', view = 'cake';
 // Pages: 'cake' (questions + email, which unlocks the estimate) -> 'details' (estimate, what's included, rest of the inquiry)
@@ -87,8 +87,7 @@ function daysUntil() {
 // quantities; the Worker works out the total (/api/build-estimate) so per-flower prices never reach the page.
 const ROLES3 = ['statement', 'supporting', 'filler'];
 const picks = {};          // flowerId -> quantity
-const pq = {};             // search text per picker
-let pathsOn = false, openKey = '', lastPkgName = '', buildTotalNow = 0, buildSeq = 0, buildTimer, FL = {};
+let pathsOn = false, lastPkgName = '', buildTotalNow = 0, buildSeq = 0, buildTimer, FL = {}, dlgRole = '', dlgFilter = '';
 // Package counts come from the Packages text ("6–8 supporting blooms" -> 8); data.json packageSlots can set exact numbers
 function slotCount(txt) {
   const x = String(txt || '').toLowerCase();
@@ -103,7 +102,7 @@ function slotsFor(p) {
 }
 const chosen = r => Object.entries(picks).reduce((a, [id, n]) => a + (FL[id]?.role === r ? n : 0), 0);
 const stems = () => Object.values(picks).reduce((a, n) => a + n, 0);
-const upgradesTotal = () => Object.entries(picks).reduce((a, [id, n]) => a + ((D.premiumUpgrades || {})[FL[id]?.tier] || 0) * n, 0);
+const upgradesTotal = () => Object.entries(livePicks()).reduce((a, [id, n]) => a + ((D.premiumUpgrades || {})[FL[id]?.tier] || 0) * n, 0);
 const pkgComplete = p => { const sl = slotsFor(p); return ROLES3.every(r => chosen(r) === sl[r]); };
 function trimPicks(p) {   // a smaller package: drop the last-added extras
   const sl = slotsFor(p);
@@ -114,38 +113,46 @@ function trimPicks(p) {   // a smaller package: drop the last-added extras
   }
 }
 const tierTag = f => f.tier ? ` <span class="tag tier">${esc(t('tier' + f.tier) || f.tier)}</span>` : '';
+// "Choose flowers later" (package path): nothing is sent or charged for the flowers they had picked
+const livePicks = () => st.later && st.path === 'package' ? {} : picks;
+// Looks like the quote builder: a card per flower with a quantity, and "+ Add" opens a full list to pick from
 function pickerBlock(r, need) {   // r = role, or '' for build from scratch (no limit)
-  const key = r || 'all', have = r ? chosen(r) : stems(), full = !!r && have >= need;
+  const have = r ? chosen(r) : stems(), full = !!r && have >= need;
   const rows = Object.entries(picks).filter(([id]) => !r || FL[id]?.role === r);
   return `<div class="picker">
     ${r ? `<div class="pickhead"><b>${esc(t('pickRole_' + r))}</b><span class="${have === need ? 'done' : ''}">${esc(t('pickCount', {n: have, need}))}</span></div>` : ''}
-    ${rows.map(([id, n]) => `<div class="pickrow"><span class="pname">${esc(FL[id].name)}${tierTag(FL[id])}${r ? '' : ` <small>${esc(t('pickRoleShort_' + FL[id].role))}</small>`}</span>
-      <span class="qty"><button type="button" data-q="-1" data-id="${id}" aria-label="${esc(t('pickLess'))}">−</button><b>${n}</b><button type="button" data-q="1" data-id="${id}"${full ? ' disabled' : ''} aria-label="${esc(t('pickMore'))}">+</button></span></div>`).join('')}
-    ${full ? '' : `<input class="psearch" id="ps_${key}" data-key="${key}" placeholder="${esc(t('pickSearch'))}" value="${esc(pq[key] || '')}" autocomplete="off" enterkeyhint="search"><div class="presults" id="pr_${key}"></div>`}
+    ${rows.map(([id, n]) => `<div class="fline"><div class="fname">${esc(FL[id].name)}${tierTag(FL[id])}${r ? '' : `<small>${esc(t('pickRole_' + FL[id].role))}</small>`}</div>
+      <div class="qty"><button type="button" data-q="-1" data-id="${id}" aria-label="${esc(t('pickLess'))}">−</button><b>${n}</b><button type="button" data-q="1" data-id="${id}"${full ? ' disabled' : ''} aria-label="${esc(t('pickMore'))}">+</button></div>
+      <button type="button" class="linkbtn" data-unpick="${id}">${esc(t('pickRemove'))}</button></div>`).join('')}
+    ${full ? '' : `<button type="button" class="addflower" data-addrole="${r}">${esc(t(r ? 'addFlowerRole_' + r : 'addFlower'))}</button>`}
   </div>`;
 }
-function results(key) {
-  document.querySelectorAll('.presults').forEach(b => { if (b.id !== 'pr_' + key) b.innerHTML = ''; });
-  const box = $('#pr_' + key); if (!box) return;
-  const q = (pq[key] || '').trim().toLowerCase();
-  const m = (D.flowers || []).filter(f => (key === 'all' || f.role === key) && (!q || f.name.toLowerCase().includes(q)));
-  box.innerHTML = m.length ? m.map(f => `<button type="button" class="pres" data-add="${f.id}" data-key="${key}">${esc(f.name)}${tierTag(f)}${key === 'all' ? ` <small>${esc(t('pickRoleShort_' + f.role))}</small>` : ''}</button>`).join('')
-    : `<p class="muted small">${esc(t('pickNoResults'))}</p>`;
+function openFlowerDlg(r) {
+  dlgRole = r; dlgFilter = ''; $('#flowerSearch').value = ''; $('#flowerSearch').placeholder = t('pickSearch'); $('#flowerClose').textContent = t('flowerClose');
+  // Build from scratch can filter by type; a package's "+ Add" only lists that type
+  $('#flowerSeg').hidden = !!r;
+  $('#flowerSeg').innerHTML = ['', ...ROLES3].map(k => `<button type="button" data-fseg="${k}" class="${k === dlgFilter ? 'on' : ''}">${esc(k ? t('pickRole_' + k) : t('flowerAll'))}</button>`).join('');
+  renderFlowerList(); $('#flowerDlg').showModal(); $('#flowerList').scrollTop = 0; $('#flowerSearch').blur();
+}
+function renderFlowerList() {
+  const role = dlgRole || dlgFilter, words = $('#flowerSearch').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const list = (D.flowers || []).filter(f => (!role || f.role === role) && words.every(w => f.name.toLowerCase().includes(w)));
+  document.querySelectorAll('#flowerSeg button').forEach(b => b.classList.toggle('on', b.dataset.fseg === dlgFilter));
+  $('#flowerList').innerHTML = list.length ? list.map(f => `<button type="button" class="fi" data-fid="${f.id}"><span>${esc(f.name)}${tierTag(f)}</span><small>${esc(t('pickRole_' + f.role))}${picks[f.id] ? ' · ' + esc(t('pickInDesign', {n: picks[f.id]})) : ''}</small></button>`).join('')
+    : `<p class="muted">${esc(t('pickNoResults'))}</p>`;
 }
 function renderPicker(p) {
   const card = $('#pickCard'), show = pathsOn && (st.path === 'build' || (st.path === 'package' && !!p));
   card.hidden = !show; if (!show) return;
-  const ae = document.activeElement, aeId = ae && ae.classList && ae.classList.contains('psearch') ? ae.id : '';
   if (st.path === 'build') {
     $('#pickHeading').textContent = t('pickHeadingBuild'); $('#pickHint').textContent = t('pickHintBuild');
     $('#pickBody').innerHTML = pickerBlock('', 0);
   } else {
     const sl = slotsFor(p);
-    $('#pickHeading').textContent = t('pickHeadingPackage'); $('#pickHint').textContent = t('pickHintPackage', {package: p.name});
-    $('#pickBody').innerHTML = ROLES3.filter(r => sl[r] > 0).map(r => pickerBlock(r, sl[r])).join('');
+    $('#pickHeading').textContent = t('pickHeadingPackage'); $('#pickHint').textContent = t(st.later ? 'pickLaterNote' : 'pickHintPackage', {package: p.name});
+    $('#pickBody').innerHTML = `<label class="check latercheck"><input type="checkbox" id="pickLater"${st.later ? ' checked' : ''}> ${esc(t('pickLater'))}</label>`
+      + (st.later ? '' : ROLES3.filter(r => sl[r] > 0).map(r => pickerBlock(r, sl[r])).join(''));
   }
-  if (aeId && $('#' + aeId)) { const el = $('#' + aeId), n = el.value.length; el.focus({preventScroll: true}); try { el.setSelectionRange(n, n); } catch (e) {} }
-  if (openKey) results(openKey);
 }
 function picksChanged() {
   if (st.path === 'build') scheduleBuild();
@@ -235,7 +242,24 @@ function render() {
   const build = st.path === 'build';
   document.querySelectorAll('.pathbtn').forEach(b => { b.classList.toggle('on', b.dataset.path === st.path); b.setAttribute('aria-pressed', b.dataset.path === st.path); });
   $('#pathCard').hidden = !pathsOn; $('#afterPath').hidden = !st.path; $('#budgetBox').hidden = build;
-  const f = fits(), sug = !build && st.size && st.style !== null && st.budget ? suggested() : null, p = sug && (f.find(x => x.name === st.pkg) || sug);
+  const f = fits(), sug = !build && st.size && st.style !== null && st.budget ? suggested() : null;
+  // "Select a package" (two ways in): every package is listed and any can be picked; otherwise only ones that fit the size
+  const listMode = pathsOn && st.path === 'package';
+  const p = listMode ? (D.packages.find(x => x.name === st.pkg) || sug) : sug && (f.find(x => x.name === st.pkg) || sug);
+  if (pathsOn) {   // package: estimate, then flowers; build: flowers, then the total
+    const ec = $('#estimateCard'), pc = $('#pickCard');
+    if (build && pc.nextElementSibling !== ec) ec.before(pc); else if (!build && ec.nextElementSibling !== pc) ec.after(pc);
+  }
+  const pkgList = !listMode ? '' : (() => {
+    const bmax = budgetMax(), bmin = budgetMin(), tg = q => (q.tags || []).map(x => `<span class="tag soft">${esc(x)}</span>`).join(' ');
+    return `<div class="pkglist">` + [...D.packages].sort((a, b) => a.price - b.price).map(o => {
+      const oi = (D.packageImages || {})[o.name], op = priceFor(o), fitsSize = !!st.size && (o.tiers || []).includes(tiersNum());
+      const inBudget = !!st.budget && (bmax !== null ? op <= bmax : bmin !== null);   // "$2,500+": all; "Not sure yet": none
+      const marks = [o === sug ? `<span class="tag star">${esc(t('tagRecommended'))}</span>` : '', fitsSize ? `<span class="tag fit">${esc(t('tagFitsSize'))}</span>` : '',
+        inBudget ? `<span class="tag fit">${esc(t('tagInBudget'))}</span>` : '', o === p ? `<span class="tag sel">${esc(t('tagSelected'))}</span>` : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="pkg${o === p ? ' on' : ''}" data-pkg="${esc(o.name)}" aria-pressed="${o === p}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${marks ? `<span class="marks">${marks}</span>` : ''}${o.tags?.length ? ' ' + tg(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(op))}</span></button>`;
+    }).join('') + `</div>`;
+  })();
   if (p && p.name !== lastPkgName) { trimPicks(p); lastPkgName = p.name; }
   renderPicker(p);
   const notes = [];
@@ -260,7 +284,8 @@ function render() {
   ['Role', 'EventType', 'Date', 'Size', 'Style', 'Budget'].forEach(k => { $('#hint' + k).textContent = t('hint' + k, hv); });
   $('#retainerNote').textContent = t('noteRetainer');
   // Email mode: the email box is the inquiry; "inquire anyway" (shop route) opens it too
-  $('#emailMe').hidden = !((build ? buildTotalNow > 0 : p) && !shop) && !(emailMode && anyway); if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
+  $('#emailMe').hidden = !((build ? buildTotalNow > 0 : p) && !shop) && !(emailMode && anyway);
+  $('#sendCard').hidden = !pathsOn || $('#emailMe').hidden; if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
   if (!$('#submitBtn').disabled) $('#submitBtn').textContent = t('barSend');   // a submit button at the end of the form too
   if (!$('#allPk1') && t('seeAllPackages')) $('#hintBudget').insertAdjacentHTML('afterend', `<a href="#" class="allpk" id="allPk1" data-act="packages">${esc(t('seeAllPackages'))}</a>`);
 
@@ -275,14 +300,15 @@ function render() {
       <p class="muted">${esc(t('noteFinal'))}</p>` : `<p class="muted" style="margin:0">${esc(t('buildEmpty'))}</p>` + notes.join('');
     bar.innerHTML = buildTotalNow ? `${esc(priceText(buildTotalNow))}<small>${esc(t('buildName'))}</small>` : `<small style="white-space:normal">${esc(t('buildEmpty'))}</small>`;
   } else if (!p) {
-    el.innerHTML = `<p class="muted" style="margin:0">${esc(t('estimateEmpty'))}</p>` + notes.join('');
+    el.innerHTML = listMode ? pkgList + `<p class="muted">${esc(t('pickPackageFirst'))}</p>` + notes.join('')
+      : `<p class="muted" style="margin:0">${esc(t('estimateEmpty'))}</p>` + notes.join('');
     bar.innerHTML = `<small style="white-space:normal">${esc(t('barEmpty'))}</small>`;
   } else {
-    const size1 = st.size.replace(/s$/, '').replace(/^(\d) /, '$1-');   // "3 tiers" -> "3-tier", "6+ tiers" -> "6+ tier"
+    const size1 = st.size ? st.size.replace(/s$/, '').replace(/^(\d) /, '$1-') : '';   // "3 tiers" -> "3-tier", "6+ tiers" -> "6+ tier"
     const cake = `${size1} cake${st.style ? ' with a ' + ({Bundles: 'bundled'}[st.style] || st.style.toLowerCase()) + ' design' : ''}`;
     // If their budget is below this package, list the packages that fit the budget first and say so
-    const others = f.filter(x => x !== p).sort((a, b) => a.price - b.price), othersKey = 'othersHeading';
-    const budgetNote = overBudgetForSize() && t('noteOverBudget') ? `<p class="note">${esc(t('noteOverBudget', {size: size1, price: priceText(priceFor(f[0]))}))}</p>` : '';
+    const others = listMode ? [] : f.filter(x => x !== p).sort((a, b) => a.price - b.price), othersKey = 'othersHeading';
+    const budgetNote = !listMode && overBudgetForSize() && t('noteOverBudget') ? `<p class="note">${esc(t('noteOverBudget', {size: size1, price: priceText(priceFor(f[0]))}))}</p>` : '';
     const upg = pathsOn && st.path === 'package' ? upgradesTotal() : 0, img = (D.packageImages || {})[p.name], price = priceFor({price: p.price + upg});
     const tags = q => (q.tags || []).map(x => `<span class="tag soft">${esc(x)}</span>`).join(' ');
     // "Your design will include..." and add-ons: lines in data.json, some only for certain roles or prices
@@ -296,10 +322,10 @@ function render() {
     // A simple style with budget to spare: suggest premier/luxe blooms
     const bmin = budgetMin(), premiumNote = (D.premiumStyles || []).includes(st.style) && bmin !== null && bmin > price && tierDetail.length
       ? `<div class="note premium"><p>${esc(t('notePremiumFlowers', {style: st.style.toLowerCase()}))}</p>${tierDetail.map(x => `<p class="tierline">${esc(x)}</p>`).join('')}</div>` : '';
-    el.innerHTML = `<div class="est">${img ? `<img class="pkgimg" src="${esc(img)}" alt="${esc(p.name)}">` : ''}<div>
+    el.innerHTML = (listMode ? pkgList + `<p class="sub selhead">${esc(t('selectedHeading'))}</p>` : '') + `<div class="est">${img ? `<img class="pkgimg" src="${esc(img)}" alt="${esc(p.name)}">` : ''}<div>
       <span class="tag ${p === sug ? 'star' : 'sel'}">${esc(t(p === sug ? 'tagRecommended' : 'tagSelected'))}</span>${isPro() ? ` <span class="tag info">${esc(t('tagPro'))}</span>` : ''} ${tags(p)}
       <p class="pkgname">${esc(p.name)}</p>
-      <p class="muted" style="margin:2px 0 0">${esc(t('forYour', {cake}))}</p>
+      ${st.size ? `<p class="muted" style="margin:2px 0 0">${esc(t('forYour', {cake}))}</p>` : ''}
       <p class="price">${esc(priceText(price))}</p></div></div>
       ${budgetNote}
       ${upg ? `<p class="note">${esc(t('noteUpgrades', {amount: money(upg)}))}</p>` : ''}
@@ -308,7 +334,7 @@ function render() {
       ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonLuxe' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
       ${others.length ? `<p class="sub">${esc(t(othersKey, {size: size1}))}</p>` + others.map(o => { const oi = (D.packageImages || {})[o.name];
         return `<button type="button" class="pkg" data-pkg="${esc(o.name)}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${o === sug ? ` <span class="tag star">${esc(t('tagRecommended'))}</span>` : ''}${o.tags?.length ? ' ' + tags(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(priceFor(o)))}</span></button>`; }).join('') : ''}
-      ${t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages">${esc(t('seeAllPackages'))}</a>` : ''}
+      ${!listMode && t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages">${esc(t('seeAllPackages'))}</a>` : ''}
       ${notes.join('')}
       ${premiumNote}
       ${direct ? '' : `<p class="note">${esc(t('noteRetainer'))}</p>`}
@@ -329,7 +355,7 @@ function render() {
   } else if (!p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
   else if (direct) { cta.textContent = t('barSend'); cta.href = '#'; cta.dataset.cta = 'send'; }
   else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }
-  $('#t-cardEstimate').textContent = t(build && t('cardEstimateBuild') ? 'cardEstimateBuild' : 'cardEstimate');
+  $('#t-cardEstimate').textContent = t(build && t('cardEstimateBuild') ? 'cardEstimateBuild' : listMode && t('cardEstimatePackages') ? 'cardEstimatePackages' : 'cardEstimate');
   if (view === 'details') renderSummary();
 }
 
@@ -353,19 +379,20 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('click', e => {
   const tile = e.target.closest('.tile'), pkg = e.target.closest('.pkg'), link = e.target.closest('[data-cta]');
-  const pathBtn = e.target.closest('[data-path]'), add = e.target.closest('[data-add]'), qb = e.target.closest('[data-q]');
+  const pathBtn = e.target.closest('[data-path]'), qb = e.target.closest('[data-q]'), fi = e.target.closest('[data-fid]'), addBtn = e.target.closest('[data-addrole]');
   if (pathBtn && pathBtn.dataset.path !== st.path) {
     st.path = pathBtn.dataset.path; lastPkgName = ''; track('estimator_change', {field: 'path', value: st.path});
     picksChanged(); (st.path === 'build' ? $('#pickCard') : $('#estimateCard')).scrollIntoView({behavior: 'smooth', block: 'start'});
   }
-  if (add) {
-    const id = add.dataset.add, fl = FL[id], p = st.path === 'package' && $('.pkgname') && D.packages.find(x => x.name === $('.pkgname').textContent);
-    if (fl && !(p && chosen(fl.role) >= slotsFor(p)[fl.role])) {
-      picks[id] = (picks[id] || 0) + 1; pq[add.dataset.key] = ''; openKey = '';
-      track('estimator_change', {field: 'flower', value: fl.name}); picksChanged();
-      const again = $('#ps_' + add.dataset.key); if (again) again.focus({preventScroll: true});   // ready for the next one
-    }
-  } else if (openKey && !e.target.closest('.picker')) { openKey = ''; document.querySelectorAll('.presults').forEach(b => { b.innerHTML = ''; }); }
+  if (addBtn) openFlowerDlg(addBtn.dataset.addrole);
+  if (e.target.closest('[data-fseg]')) { dlgFilter = e.target.closest('[data-fseg]').dataset.fseg; renderFlowerList(); }
+  if (e.target.id === 'flowerClose' || e.target.id === 'flowerDlg') $('#flowerDlg').close();
+  if (fi) {
+    const id = fi.dataset.fid, fl = FL[id], p = st.path === 'package' && D.packages.find(x => x.name === lastPkgName);
+    if (fl && !(p && chosen(fl.role) >= slotsFor(p)[fl.role])) { picks[id] = (picks[id] || 0) + 1; track('estimator_change', {field: 'flower', value: fl.name}); }
+    $('#flowerDlg').close(); picksChanged();
+  }
+  if (e.target.closest('[data-unpick]')) { delete picks[e.target.closest('[data-unpick]').dataset.unpick]; picksChanged(); }
   if (qb) {
     const id = qb.dataset.id, n = (picks[id] || 0) + Number(qb.dataset.q);
     if (n > 0) picks[id] = n; else delete picks[id];
@@ -393,8 +420,8 @@ document.addEventListener('click', e => {
 });
 
 // Flower pickers: search as they type; results stay open until they click elsewhere
-document.addEventListener('input', e => { const k = e.target.dataset && e.target.classList.contains('psearch') && e.target.dataset.key; if (!k) return; pq[k] = e.target.value; openKey = k; results(k); });
-document.addEventListener('focusin', e => { if (!e.target.classList || !e.target.classList.contains('psearch')) return; openKey = e.target.dataset.key; results(openKey); });
+document.addEventListener('input', e => { if (e.target.id === 'flowerSearch') renderFlowerList(); });
+document.addEventListener('change', e => { if (e.target.id === 'pickLater') { st.later = e.target.checked; track('estimator_change', {field: 'flowers_later', value: st.later ? 'yes' : 'no'}); render(); } });
 
 // Clear a highlight as soon as the field is filled in
 document.addEventListener('change', async e => {
@@ -483,7 +510,7 @@ function emailMe() {
   if (bad.length) { bad.forEach(x => $(x).classList.add('bad')); err.textContent = bad.length === 1 && bad[0] === '#leadEmail' ? (t('emailInvalid') || t('missing')) : t('missing'); err.hidden = false; return; }
   // The flowers: every slot of the package filled, or at least one flower when building from scratch
   const pkgNow = pathsOn && st.path === 'package' && D.packages.find(x => x.name === $('.pkgname')?.textContent);
-  if ((st.path === 'build' && !stems()) || (pkgNow && !pkgComplete(pkgNow))) {
+  if ((st.path === 'build' && !stems()) || (pkgNow && !st.later && !pkgComplete(pkgNow))) {
     err.textContent = t(st.path === 'build' ? 'pickNeedFlowers' : 'pickIncomplete'); err.hidden = false;
     $('#pickCard').scrollIntoView({behavior: 'smooth', block: 'start'}); return;
   }
@@ -502,7 +529,7 @@ async function submitLead(email, first, last) {
       email, first, last, turnstile: tsLeadToken, clientType: role()?.clientType, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '',
       eventDate: st.date, size: st.size, style: st.style || '', budget: st.path === 'build' ? '' : st.budget,
       packageName: st.path === 'build' ? '' : name, estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (pathsOn ? upgradesTotal() : 0)}) : 0,
-      path: pathsOn ? st.path : '', picks, pro: isPro(),
+      path: pathsOn ? st.path : '', picks: livePicks(), later: pathsOn && st.path === 'package' && st.later, pro: isPro(),
       utmSource: new URLSearchParams(location.search).get('utm_source') || ''})});
     const out = await res.json().catch(() => ({}));
     if (res.status === 403) throw new Error('spam');
@@ -561,7 +588,7 @@ async function submitInquiry() {
       ...req, role: st.role, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '', size: st.size, eventDate: st.date, pronouns: val('pronouns'), vision: val('vision'), style: st.style || '', budget: st.budget, palette: val('palette'),
       clientType: r.clientType, roleLabel: roleLabel(r), packageId: st.path === 'build' ? '' : pkg?.id || '', packageName: st.path === 'build' ? '' : name,
       estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (pathsOn && st.path === 'package' ? upgradesTotal() : 0)}) : 0,
-      path: pathsOn ? st.path : '', picks, pro: isPro(),
+      path: pathsOn ? st.path : '', picks: livePicks(), later: pathsOn && st.path === 'package' && st.later, pro: isPro(),
       utmSource: new URLSearchParams(location.search).get('utm_source') || '', allergen: true, lead: leadToken,
       ...(isPro() ? {bizLink: val('bizLink'), bizCity: val('bizCity'), bizState: val('bizState'),
         resale: val('bizState') === 'FL' ? (document.querySelector('[name=resale]:checked')?.value || '') : '',
@@ -603,6 +630,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   // ?path=package|build skips the first choice; links that already carry answers (the quiz) start on packages
   // The two ways in (data.json estimatorPaths, or ?paths=1 to preview); off = packages only, as before
   pathsOn = !!D.estimatorPaths || q.get('paths') === '1';
+  if (pathsOn) $('#sendCard').append($('#emailMe'));   // the name + email box comes after the flowers
   const qp = q.get('path'); st.path = !pathsOn ? 'package' : ['package', 'build'].includes(qp) ? qp : (occ || bud || qs || qy) ? 'package' : '';
   render();
   history.replaceState({view: 'cake'}, ''); showView('cake'); track('estimator_view');

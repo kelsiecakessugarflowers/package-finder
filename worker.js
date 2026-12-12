@@ -143,7 +143,7 @@ async function lead(request, env) {
     [L.email]: email, [L.first]: s(b.first, 80), [L.last]: s(b.last, 80), [L.clientType]: s(b.clientType, 40), [L.eventType]: EVENT_TYPES.includes(b.eventType) ? (b.eventType === 'Other' && s(b.eventOther, 120) ? 'Other: ' + s(b.eventOther, 120) : b.eventType) : '',
     [L.eventDate]: date, [L.size]: s(b.size, 20), [L.style]: s(b.style, 40) || 'Not sure yet', [L.budget]: s(b.budget, 40),
     [L.pkg]: s(b.packageName, 60), [L.estimate]: Number(b.estimate) || undefined, [L.utm]: s(b.utmSource, 80), [L.submitted]: new Date().toISOString(),
-    ...(path ? {[L.path]: path, [L.flowers]: picksText(picks)} : {}),
+    ...(path ? {[L.path]: path, [L.flowers]: [b.later ? 'Choosing flowers later' : '', picksText(picks)].filter(Boolean).join('\n')} : {}),
   };
   // One row per email: a second visit updates the same row
   const r = await fetch(`https://api.airtable.com/v0/${env.AIRTABLE_BASE}/${env.LEADS_TABLE}`, {
@@ -230,7 +230,7 @@ async function inquiry(request, env, ctx) {
     ['Name', `${d.first} ${d.last}`], ['Pronouns', d.pronouns], ['Email', d.email], ['Phone', d.phone], ['Event date', dateLong],
     ['I am', d.role], ['Event', d.eventType === 'Other' ? `Other: ${d.eventOther}` : d.eventType], ['Cake size', d.size], ['Cake style', d.style || 'Not sure yet'], ['Budget', d.budget], ['Color palette', d.palette],
     ['Package shown', d.packageName ? `${d.packageName} (starting at $${d.estimate.toLocaleString('en-US')})` : ''],
-    ['Estimator path', path], ['Flowers chosen', Object.keys(picks).length ? '\n' + picksText(picks) : ''],
+    ['Estimator path', path], ['Flowers chosen', b.later ? 'Choosing flowers later' : Object.keys(picks).length ? '\n' + picksText(picks) : ''],
     ['Business website / Instagram', d.bizLink], ['Business location', bizLocation], ['FL resale certificate', d.resale ? d.resale + (rf ? ' (uploaded)' : '') : ''], ['Found me through', d.referral], ['Vision', d.vision], ['Allergen statement', 'I Understand.'], ['UTM source', d.utm],
     ['Submitted', new Date().toISOString()], ['Submission ID', submissionId],
   ].filter(([, v]) => v);
