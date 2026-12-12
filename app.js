@@ -559,7 +559,9 @@ async function submitInquiry() {
   try {
     const res = await fetch('/api/inquiry', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
       ...req, role: st.role, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '', size: st.size, eventDate: st.date, pronouns: val('pronouns'), vision: val('vision'), style: st.style || '', budget: st.budget, palette: val('palette'),
-      clientType: r.clientType, roleLabel: roleLabel(r), packageId: pkg?.id || '', packageName: name, estimate: pkg ? priceFor(pkg) : 0,
+      clientType: r.clientType, roleLabel: roleLabel(r), packageId: st.path === 'build' ? '' : pkg?.id || '', packageName: st.path === 'build' ? '' : name,
+      estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (st.path === 'package' ? upgradesTotal() : 0)}) : 0,
+      path: st.path, picks, pro: isPro(),
       utmSource: new URLSearchParams(location.search).get('utm_source') || '', allergen: true, lead: leadToken,
       ...(isPro() ? {bizLink: val('bizLink'), bizCity: val('bizCity'), bizState: val('bizState'),
         resale: val('bizState') === 'FL' ? (document.querySelector('[name=resale]:checked')?.value || '') : '',

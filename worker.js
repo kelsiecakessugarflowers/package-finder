@@ -196,6 +196,9 @@ async function inquiry(request, env, ctx) {
   const leadId = await readLeadToken(b.lead, env);
   if (!leadId && !(await turnstileOk(b.turnstile, request, env))) return json({ok: false, error: 'spam check failed'}, 403);
 
+  // Flower pickers: the build total is worked out here, not trusted from the page
+  const picks = cleanPicks(b.picks), path = PATHS[b.path] || '';
+  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; b.packageId = ''; }
   // Validate
   const d = {
     first: s(b.first, 80), last: s(b.last, 80), pronouns: s(b.pronouns, 40), email: s(b.email, 200), phone: s(b.phone, 40),
@@ -227,6 +230,7 @@ async function inquiry(request, env, ctx) {
     ['Name', `${d.first} ${d.last}`], ['Pronouns', d.pronouns], ['Email', d.email], ['Phone', d.phone], ['Event date', dateLong],
     ['I am', d.role], ['Event', d.eventType === 'Other' ? `Other: ${d.eventOther}` : d.eventType], ['Cake size', d.size], ['Cake style', d.style || 'Not sure yet'], ['Budget', d.budget], ['Color palette', d.palette],
     ['Package shown', d.packageName ? `${d.packageName} (starting at $${d.estimate.toLocaleString('en-US')})` : ''],
+    ['Estimator path', path], ['Flowers chosen', Object.keys(picks).length ? '\n' + picksText(picks) : ''],
     ['Business website / Instagram', d.bizLink], ['Business location', bizLocation], ['FL resale certificate', d.resale ? d.resale + (rf ? ' (uploaded)' : '') : ''], ['Found me through', d.referral], ['Vision', d.vision], ['Allergen statement', 'I Understand.'], ['UTM source', d.utm],
     ['Submitted', new Date().toISOString()], ['Submission ID', submissionId],
   ].filter(([, v]) => v);
