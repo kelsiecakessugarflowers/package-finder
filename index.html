@@ -163,6 +163,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .tag.fit{background:var(--kc-cream,#F9F4F1);color:var(--accent);border:1px solid var(--accent)}
 .selhead{margin-top:14px}
 #sendCard .emailme{margin-top:0;border-top:none;padding-top:0}
+.emailmebtn{width:100%;margin-top:12px;background:var(--accent);border-color:var(--accent);color:var(--kc-white);font-weight:600}
+.emailmebtn:disabled{opacity:.6}
+#leadNotes{min-height:64px;height:64px}
 .namerow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .namerow input{width:100%}
 .emailrow{display:flex;gap:8px}
@@ -242,7 +245,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         <div><label for="leadLast" id="t-labelLeadLast"></label><input id="leadLast" autocomplete="family-name"></div>
       </div>
       <label for="leadEmail" id="t-labelLeadEmail"></label>
-      <div class="emailrow"><input id="leadEmail" type="email" autocomplete="email" inputmode="email"><button type="button" id="emailMeBtn" data-act="emailme"></button></div>
+      <input id="leadEmail" type="email" autocomplete="email" inputmode="email">
+      <label for="leadPhone" id="t-labelLeadPhone"></label>
+      <input id="leadPhone" type="tel" autocomplete="tel" inputmode="tel">
+      <label for="leadNotes" id="t-labelLeadNotes"></label>
+      <textarea id="leadNotes" maxlength="2000"></textarea>
+      <button type="button" class="emailmebtn" id="emailMeBtn" data-act="emailme"></button>
       <p class="hint" id="t-emailNote"></p>
       <div id="tsLead"></div>
       <p class="err" id="leadErr" hidden></p>
@@ -253,6 +261,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
   <section id="pickCard" hidden>
     <h2 id="pickHeading"></h2>
     <p class="hint" id="pickHint"></p>
+    <p class="note small" id="t-pickColorNote"></p>
     <div id="pickBody"></div>
   </section>
 
