@@ -1,5 +1,6 @@
 import PRICES from './private/flower-prices.json';   // per-stem prices: bundled into the Worker, never served
 import DATA from './data.json';
+import WORDING from './package-wording.json';   // Kelsie's package wording: wins over the Airtable text, never touched by the sync
 // Price Estimator inquiry endpoint (Cloudflare Worker).
 // Everything else on the site is static files (index.html, data.json, photos...), served by Cloudflare as before.
 //
@@ -102,7 +103,13 @@ export default {
       return res;
     }
     if (url.pathname === '/data.json' || url.pathname === '/copy.json') {   // public settings, readable by the quiz
-      const r = await env.ASSETS.fetch(request), out = new Response(r.body, r);
+      const r = await env.ASSETS.fetch(request);
+      let out;
+      if (url.pathname === '/data.json' && r.ok) {   // package-wording.json overrides the synced package text
+        const d = await r.json();
+        d.packages = (d.packages || []).map(p => ({...p, ...(WORDING[p.name] || {})}));
+        out = new Response(JSON.stringify(d), {headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache'}});
+      } else out = new Response(r.body, r);
       out.headers.set('Access-Control-Allow-Origin', '*');
       return out;
     }
