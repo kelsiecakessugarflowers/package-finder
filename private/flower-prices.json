@@ -1,12 +1,15 @@
 {
  "config": {
-  "_note": "PRIVATE. Never served (see .assetsignore). Same formula as the quote builder: ((laborSec/3600)*laborRate + material) * markup * customFee per stem. Change these only together with the quote builder config.",
+  "_note": "PRIVATE. Never served (see .assetsignore). Same formula as the quote builder: ((laborSec/3600)*laborRate + material) * markup * customFee per stem. Change these only together with the quote builder config. Build from scratch: flowers + insurance, + design & delivery fee (designDeliveryPercent of that + designDeliveryFlat), rounded to $5, pro discount, never under buildMinimum. Tuned so a package's flower counts land close to the package price.",
   "laborRate": 35,
   "markup": 2.5,
   "customFee": 1.1,
   "insurance": 0.015,
   "minimumPrice": 150,
-  "roundTo": 5
+  "roundTo": 5,
+  "designDeliveryPercent": 0.8,
+  "designDeliveryFlat": 120,
+  "buildMinimum": 350
  },
  "prices": {
   "recabLW8TzP7xlhL8": 30.6,
