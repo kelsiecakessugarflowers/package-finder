@@ -59,7 +59,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   const shows = (x, p) => (!x.onlyFor || x.onlyFor.includes(role)) && !(x.hideFor || []).includes(role) && !(x.over && price(p) <= x.over);
   const line = (x, p) => ({includeStatement: () => countLine('includeStatement', p.statement), includeSupporting: () => countLine('includeSupporting', p.supporting),
     includeFiller: () => countLine('includeFiller', p.greenery)}[x.key] || (() => t(x.key)))();
-  const ex = premiumExamples(D), tierLines = ex.length && t('premiumFlowers') ? [t('premiumFlowers', {flowers: ex.join(', ')})] : [];
+  const ex = premiumExamples(D), tierLines = ex.length && t('premiumFlowers') ? [t('premiumFlowers', {flowers: ex.length > 1 ? ex.slice(0, -1).join(', ') + ' and ' + ex[ex.length - 1] : ex.join('')})] : [];
   // Example photos of a statement / supporting / filler flower (data.json "flowerExamples"); a missing photo hides itself
   const fx = D.flowerExamples || {}, exKeys = ['statement', 'supporting', 'filler'].filter(k => fx[k]);
   const examples = exKeys.length ? `<div class="examples">${exKeys.map(k => `<figure><a href="${esc(fx[k])}" target="_blank" rel="noopener"><img src="${esc(fx[k])}" alt="" loading="lazy" onerror="this.closest('figure').remove()"></a>${t('example_' + k) ? `<figcaption>${esc(t('example_' + k))}</figcaption>` : ''}</figure>`).join('')}</div>` : '';

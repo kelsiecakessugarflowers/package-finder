@@ -761,5 +761,12 @@
   "Premium": 25,
   "Luxe": 50
  },
- "estimatorPaths": true
+ "estimatorPaths": true,
+ "premiumExamples": [
+  "peonies",
+  "protea",
+  "birds of paradise",
+  "dahlias",
+  "hibiscus"
+ ]
 }
