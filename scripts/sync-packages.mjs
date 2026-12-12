@@ -2,7 +2,7 @@
 // Run from the "Sync packages from Airtable" button in the Actions tab.
 // Needs repo secret AIRTABLE_TOKEN (data.records:read on the Custom Orders base).
 // Only package names, prices, tiers, flower counts, guide lines (Best for, Vibe, Fits) and tags are written here. No costs or formulas.
-import {readFile, writeFile} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, readdir, unlink, access} from 'node:fs/promises';
 
 const BASE = 'app93rZTtyXYVWYJr', PACKAGES = 'tblDlhafaXaGHWsmu';
 const F = {live: 'fldDmax0tpPOgWcEb', name: 'fldfqTPF2rjvxyQfw', price: 'fldX8iYQU6OeZBohX', suitableFor: 'fldKW8qBqHmru1bzt',
@@ -73,13 +73,60 @@ for (const r of prods || []) { const tier = r.fields.fldDFjVlJw9WvdBMi?.name || 
 const sel = v => (v && v.name) || v || '';
 const priv = JSON.parse(await readFile('private/flower-prices.json', 'utf8')), PC = priv.config;
 const flowers = [], prices = {};
+// Price groups (Product Pricing rows): role, Premium tier and the private per-stem price
+const groups = {};
 for (const r of prods || []) {
   const f = r.fields, role = String(sel(f.fldEVxWLuBrtjVBDj)).toLowerCase(), name = String(f.fldSPe33SoxtawPsm || '').trim(), tier = sel(f.fldDFjVlJw9WvdBMi);
   if (!name || !['statement', 'supporting', 'filler'].includes(role) || !f.fldxM89g0pVHGp74e) continue;   // unchecked Active = retired row
-  flowers.push({id: r.id, name, role, ...(['Premium', 'Luxe'].includes(tier) ? {tier} : {})});
+  groups[r.id] = {name, role, tier: ['Premium', 'Luxe'].includes(tier) ? tier : ''};
   prices[r.id] = Math.round((((f.fldranjCiPGH4Vz16 || 0) / 3600) * PC.laborRate + (f.fldVJM3GSsouHKaWC || 0)) * PC.markup * PC.customFee * 100) / 100;
 }
-flowers.sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
+
+// Customer-Facing Flowers: the names, example photos and "Pairs Well With" customers see.
+// A flower shows when "Show in Estimator" is ticked and its Price Group is an Active pricing row.
+// Photos are copied into photos/flowers/ (Airtable's own photo links expire after a few hours).
+const CATALOG = 'tblnHukhHXUAQ2On5', C = {name: 'fldqJ4vEXRcTzrY1k', photos: 'fldVk2jhfL2ODZjLp', group: 'fldI4K3BKI4TbCdAJ',
+  show: 'fld8qo9VR1jJw4JFx', sort: 'fldwvprKYHMEzUgqf', pairs: 'fldmEzUMiub6rFMOt'};
+async function catalogRecords() {
+  const out = []; let offset;
+  do {
+    const u = new URL(`https://api.airtable.com/v0/${BASE}/${CATALOG}`);
+    Object.values(C).forEach(f => u.searchParams.append('fields[]', f));
+    u.searchParams.set('returnFieldsByFieldId', 'true');
+    if (offset) u.searchParams.set('offset', offset);
+    const r = await fetch(u, {headers: {Authorization: `Bearer ${token}`}});
+    if (!r.ok) { console.log('Customer-Facing Flowers not read:', r.status); return null; }
+    const j = await r.json(); out.push(...j.records); offset = j.offset;
+  } while (offset);
+  return out;
+}
+const PHOTO_DIR = 'photos/flowers';
+await mkdir(PHOTO_DIR, {recursive: true});
+const keepPhotos = new Set();
+async function photoFor(att) {
+  if (!att) return '';
+  const ext = /png/.test(att.type) ? 'png' : 'jpg', file = `${PHOTO_DIR}/${att.id}.${ext}`;
+  keepPhotos.add(`${att.id}.${ext}`);
+  try { await access(file); return file; } catch (e) {}
+  const url = att.thumbnails?.large?.url || att.url;   // ~512px: plenty for a small picker photo
+  const r = await fetch(url); if (!r.ok) { console.log('Photo not copied:', att.filename, r.status); return ''; }
+  await writeFile(file, Buffer.from(await r.arrayBuffer())); return file;
+}
+const cat = await catalogRecords();
+for (const r of cat || []) {
+  const f = r.fields, g = (f[C.group] || [])[0], grp = groups[g], name = String(f[C.name] || '').trim();
+  if (!f[C.show] || !grp || !name) continue;
+  flowers.push({id: r.id, name, role: grp.role, group: g, ...(grp.tier ? {tier: grp.tier} : {}),
+    ...(Number.isFinite(f[C.sort]) ? {sort: f[C.sort]} : {}), photo: await photoFor((f[C.photos] || [])[0]), pairs: f[C.pairs] || []});
+}
+const shown = new Set(flowers.map(x => x.id));
+for (const x of flowers) { x.pairs = x.pairs.filter(id => shown.has(id)); if (!x.pairs.length) delete x.pairs; if (!x.photo) delete x.photo; }
+if (!flowers.length) {   // nothing ticked yet: keep using the pricing rows so the pickers aren't empty
+  console.log('No Customer-Facing Flowers ticked "Show in Estimator" yet; using Product Pricing names');
+  for (const [id, grp] of Object.entries(groups)) flowers.push({id, name: grp.name, role: grp.role, group: id, ...(grp.tier ? {tier: grp.tier} : {})});
+}
+for (const file of await readdir(PHOTO_DIR)) if (!keepPhotos.has(file)) await unlink(`${PHOTO_DIR}/${file}`);   // photos no longer used
+flowers.sort((a, b) => (a.sort ?? 1e9) - (b.sort ?? 1e9) || a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
 
 const data = JSON.parse(await readFile('data.json', 'utf8'));   // keeps every other setting
 data.packages = packages;
