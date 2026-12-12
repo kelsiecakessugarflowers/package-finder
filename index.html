@@ -140,6 +140,29 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .pres:last-child{border-bottom:none}
 .presults .muted{padding:9px 10px;margin:0}
 .tag.tier{background:var(--kc-cream,#F9F4F1);color:var(--accent);border:1px solid var(--accent);margin-left:6px;font-size:10px}
+.fline{border:1px solid var(--line);padding:10px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;background:var(--card)}
+.fline .fname{font-weight:600;color:var(--ink)}
+.fline .fname small{display:block;font-weight:400;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:2px}
+.fline .linkbtn{grid-column:1/-1;justify-self:end;border:none;background:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:0}
+.addflower{width:100%;padding:12px;border:1px dashed var(--accent);background:var(--card);color:var(--accent);font:inherit;font-weight:600;border-radius:0;margin-top:2px}
+.latercheck{margin:0 0 6px}
+#flowerDlg{width:100vw;max-width:640px;height:90vh;max-height:90vh;margin:auto auto 0;padding:0}
+#flowerDlg .fdlg{display:flex;flex-direction:column;height:100%;padding:12px;gap:8px;box-sizing:border-box}
+.frow{display:flex;gap:8px}
+.fclose{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:inherit;border-radius:0}
+.seg{display:flex;border:1px solid var(--line)}
+.seg[hidden]{display:none}
+.seg button{flex:1;border:none;border-radius:0;background:var(--card);color:var(--ink);font:inherit;font-size:13px;padding:8px 4px}
+.seg button.on{background:var(--accent);color:var(--kc-white)}
+#flowerList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.fi{display:block;width:100%;text-align:left;padding:12px 4px;border:none;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--text);border-radius:0;cursor:pointer}
+.fi small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:2px}
+.pkglist{margin-bottom:6px}
+.pkg.on{border:2px solid var(--accent);background:var(--soft)}
+.pkg .marks{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 1px}
+.tag.fit{background:var(--kc-cream,#F9F4F1);color:var(--accent);border:1px solid var(--accent)}
+.selhead{margin-top:14px}
+#sendCard .emailme{margin-top:0;border-top:none;padding-top:0}
 .namerow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .namerow input{width:100%}
 .emailrow{display:flex;gap:8px}
@@ -208,13 +231,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
   </section>
   <div id="afterPath" hidden>
 
-  <!-- Flower pickers: exactly the package's counts, or anything (build from scratch) -->
-  <section id="pickCard" hidden>
-    <h2 id="pickHeading"></h2>
-    <p class="hint" id="pickHint"></p>
-    <div id="pickBody"></div>
-  </section>
-
   <!-- The estimate, right away -->
   <section aria-live="polite" id="estimateCard">
     <h2 id="t-cardEstimate"></h2>
@@ -233,6 +249,15 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       <p class="ok" id="leadOk" hidden></p>
     </div>
   </section>
+  <!-- Flower pickers: exactly the package's counts, or anything (build from scratch) -->
+  <section id="pickCard" hidden>
+    <h2 id="pickHeading"></h2>
+    <p class="hint" id="pickHint"></p>
+    <div id="pickBody"></div>
+  </section>
+
+  <!-- Two ways in: the name + email box moves here (after the flowers) -->
+  <section id="sendCard" hidden></section>
   <section id="included">
     <h2 id="t-cardIncluded"></h2>
     <div id="includedBody"></div>
@@ -286,6 +311,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
  </div>
 </main>
 <footer id="footer"></footer>
+<dialog id="flowerDlg"><div class="fdlg">
+  <div class="frow"><input id="flowerSearch" type="search" autocomplete="off" enterkeyhint="search"><button type="button" class="fclose" id="flowerClose"></button></div>
+  <div class="seg" id="flowerSeg"></div>
+  <div id="flowerList"></div>
+</div></dialog>
 <dialog id="pkgDlg" aria-labelledby="pkgDlgTitle" class="pkgdlg">
   <div class="dlghead"><span id="pkgDlgTitle"></span><button type="button" id="pkgClose" aria-label="Close">×</button></div>
   <iframe id="pkgFrame" title="Sugar flower packages" loading="lazy"></iframe>
