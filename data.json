@@ -113,19 +113,19 @@
     1,
     2
    ],
-   "suitableFor": "A single-tier cake, or as an accent on larger tiered cakes",
-   "statement": "0 or 1 statement flower",
+   "suitableFor": "A single tier cake, or accent on larger tiered cake",
+   "statement": "0-1",
    "supporting": "1–3 small supporting flowers",
-   "greenery": "a touch of foliage and filler flowers",
-   "bestFor": "A single-tier cake, or as an accent on a larger tiered cake",
-   "vibe": "Keep it clean and unfussy with a few perfect blossoms",
-   "tags": [],
+   "greenery": "a touch of greenery and filler",
+   "bestFor": "A single tier cake, or a delicate accent on a larger tiered cake",
+   "vibe": "Clean and unfussy — a few perfect blooms placed with intention",
    "fits": [
-    "One tier — A few accent flowers on a one-tier cake",
-    "A scattered design on a one-tier cake",
-    "A focal arrangement on a one-tier cake",
-    "A few accent flowers on a two-tier cake"
-   ]
+    "One tier — a few accent flowers",
+    "One tier — scattered design",
+    "One tier — focal arrangement",
+    "Two tier — a few accent flowers"
+   ],
+   "tags": []
   },
   {
    "id": "rec5peH1R9mBD9OjA",
@@ -135,13 +135,12 @@
     2,
     3
    ],
-   "suitableFor": "Small wedding cakes, a showstopping design on a single-tier cake, and minimal arrangements with big impact",
+   "suitableFor": "Small wedding cake, single-tier showstopper, minimal tiered design",
    "statement": "2-3",
-   "supporting": "6–8 supporting flowers",
-   "greenery": "half a dozen foliage and filler flower accents",
+   "supporting": "6–8 supporting blooms",
+   "greenery": "5–7 filler/greenery pieces",
    "bestFor": "A small wedding cake, a single-tier showstopper, or a more minimal design on a tiered cake",
-   "vibe": "A lush design that doesn't overwhelm a small cake, and doesn't get overwhelmed by a large cake either",
-   "tags": [],
+   "vibe": "Lush in miniature — garden-fresh and full without overwhelming a smaller cake",
    "fits": [
     "One tier — maximum coverage",
     "Two tier — scattered design",
@@ -149,7 +148,8 @@
     "Three tier — a few accent flowers",
     "Three tier — scattered design",
     "Four tier — a few accent flowers"
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "recY9AzzlOTGoItSd",
@@ -159,19 +159,19 @@
     3,
     4
    ],
-   "suitableFor": "Three to four tier cakes",
-   "statement": "4 statements",
-   "supporting": "8–10 supporting flowers",
-   "greenery": "7–10 filler flowers and foliage pieces",
+   "suitableFor": "Three to four tier cake",
+   "statement": "4",
+   "supporting": "8–10 supporting blooms",
+   "greenery": "7–10 filler/greenery pieces",
    "bestFor": "A three to four tier cake",
-   "vibe": "This is truly a classic wedding cake floral arrangement with lots of personality and style",
-   "tags": [],
+   "vibe": "A classic wedding cake floral arrangement reimagined in sugar — romantic and layered",
    "fits": [
     "Two tier — maximum coverage",
     "Three tier — focal arrangement",
     "Four tier — scattered design",
     "Five or more tiers — a few accent flowers"
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "recak2NCPtcfHTAYV",
@@ -182,18 +182,18 @@
     4,
     5
    ],
-   "suitableFor": "Cakes with plenty of floral variety and volume, 3+ tiers",
-   "statement": "6 statement flowers",
+   "suitableFor": "Cakes with variety and volume, 3+ tiers",
+   "statement": "6",
    "supporting": "10–12 supporting blooms",
-   "greenery": "10–14 foliage pieces and filler flowers",
-   "bestFor": "A grand sized cake is the perfect blank canvas for tumbling cascades and scattered clusters",
-   "vibe": "Very gardeny. Lots of volume, texture, color, and movement",
-   "tags": [],
+   "greenery": "10–14 filler/greenery pieces",
+   "bestFor": "A cake with enough variety and volume to play with the design — from tumbling cascades to scattered clusters",
+   "vibe": "Lots of volume, texture, and movement",
    "fits": [
     "Three tier — maximum coverage",
     "Four tier — focal arrangement",
     "Five or more tiers — scattered design"
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "recEd9AzDKIOuG01H",
@@ -205,16 +205,16 @@
     6
    ],
    "suitableFor": "Large, four or more tier wedding cake",
-   "statement": "10 statement flowers",
-   "supporting": "Dozens of supporting blooms and filler/greenery",
-   "greenery": "15–20 filler flowers and foliage pieces",
+   "statement": "10",
+   "supporting": "~24 supporting blooms and filler/greenery",
+   "greenery": "~24 filler/greenery",
    "bestFor": "A large, four or more tier wedding cake",
-   "vibe": "Now this is a maximalist design rich with detail",
-   "tags": [],
+   "vibe": "A maximalist design rich with detail",
    "fits": [
     "Four tier — maximum coverage",
     "Five or more tiers — focal arrangement"
-   ]
+   ],
+   "tags": []
   },
   {
    "id": "rec0EfqMNRyJhkIDg",
@@ -226,15 +226,15 @@
     6
    ],
    "suitableFor": "Large, four or more tier wedding cake, editorial-scale design",
-   "statement": "20 statement flowers",
-   "supporting": "3 dozen supporting blooms",
-   "greenery": "2 dozen filler flowers and foliage",
+   "statement": "20",
+   "supporting": "~30–40 supporting blooms",
+   "greenery": "~20–28 filler/greenery",
    "bestFor": "A large, four or more tier wedding cake, or an editorial-scale design",
-   "vibe": "The vibe to end all vibes! An abundance of sweet blossoms creates the most showstopping installation on your cake",
-   "tags": [],
+   "vibe": "An abundance of blooms for the most showstopping installation on your cake",
    "fits": [
     "Five or more tiers — maximum coverage"
-   ]
+   ],
+   "tags": []
   }
  ],
  "eventTypes": [
@@ -305,22 +305,22 @@
  ],
  "flowerTiers": {
   "Premium": [
-   "bougainvillea",
+   "peony (open)",
+   "ranunculus",
    "dahlia",
+   "tulip",
+   "poinsettia",
    "ginger",
    "hibiscus",
-   "peony (open)",
-   "poinsettia",
-   "ranunculus",
-   "tulip"
+   "bougainvillea"
   ],
   "Luxe": [
-   "birds of paradise",
-   "delphinium",
+   "safflower",
    "palm leaf",
    "peony (closed)",
+   "birds of paradise",
    "protea",
-   "safflower"
+   "delphinium"
   ]
  },
  "callUrl": "https://kelsiecakes.com/call/",
@@ -331,430 +331,487 @@
  },
  "flowers": [
   {
-   "id": "recabLW8TzP7xlhL8",
-   "name": "Anemone or Poppy",
-   "role": "statement"
+   "id": "recNbwt9h3QCfvRPJ",
+   "name": "Anemone",
+   "role": "statement",
+   "group": "recabLW8TzP7xlhL8",
+   "photo": "photos/flowers/attMnKomQU7JZXwyX.png"
   },
   {
-   "id": "recB2F1zGJqYUjluk",
-   "name": "Anthurium or Calla Lily",
-   "role": "supporting"
+   "id": "recXjWW4mkgpgBqqz",
+   "name": "Anthurium Lily",
+   "role": "supporting",
+   "group": "recB2F1zGJqYUjluk",
+   "photo": "photos/flowers/attWOOuyNkJPJgpf8.png"
   },
   {
-   "id": "recQAxv9pg2DqFWdk",
+   "id": "recgifZdQwlCZmlpW",
    "name": "Baby's Breath",
-   "role": "filler"
+   "role": "filler",
+   "group": "recQAxv9pg2DqFWdk",
+   "pairs": [
+    "recwqbQeLdCXnscvI"
+   ]
   },
   {
-   "id": "recTnJv7KA16sasAW",
+   "id": "recU8SarjuSAH091F",
+   "name": "Berry",
+   "role": "filler",
+   "group": "rec0BEeOWsWRD297B"
+  },
+  {
+   "id": "recDkTShq43FfrNU0",
    "name": "Birds of Paradise",
    "role": "statement",
+   "group": "recTnJv7KA16sasAW",
    "tier": "Luxe"
   },
   {
-   "id": "recsgOBkcAxfUWKAu",
-   "name": "bougainvillea",
+   "id": "recAgaNkqxkFVkDSP",
+   "name": "Bougainvillea",
    "role": "statement",
+   "group": "recsgOBkcAxfUWKAu",
    "tier": "Premium"
   },
   {
-   "id": "rec2uLFi74yTpznwK",
-   "name": "Bud - metallic set of 10",
-   "role": "filler"
+   "id": "reckOCPGGPxTxw0BO",
+   "name": "Bromeliad",
+   "role": "supporting",
+   "group": "recf1TQOmIC9SRIf2"
   },
   {
-   "id": "rec0BEeOWsWRD297B",
-   "name": "Bud / Berry / Thistle - single",
-   "role": "filler"
+   "id": "rectXFmZdci84qDYT",
+   "name": "Calla Lily",
+   "role": "supporting",
+   "group": "recB2F1zGJqYUjluk",
+   "pairs": [
+    "recAgaNkqxkFVkDSP"
+   ]
   },
   {
-   "id": "recCyzBgj3sCNyjtY",
-   "name": "Carnation or Marigold",
-   "role": "supporting"
+   "id": "recXW1VaqSLApglfA",
+   "name": "Carnation",
+   "role": "supporting",
+   "group": "recCyzBgj3sCNyjtY"
   },
   {
-   "id": "recnLSRJt7OzeW2lk",
+   "id": "recPnDQ6QcvokADJe",
    "name": "Clematis",
-   "role": "supporting"
+   "role": "supporting",
+   "group": "recnLSRJt7OzeW2lk"
   },
   {
-   "id": "recI8V5wGRQxUExWF",
+   "id": "recewsf9vvVZFvyu5",
    "name": "Cosmos",
-   "role": "statement"
+   "role": "statement",
+   "group": "recI8V5wGRQxUExWF",
+   "photo": "photos/flowers/attCiQK36mrCceOtH.png"
   },
   {
-   "id": "recBBspY4MFTub0X4",
+   "id": "recmMDlFbbUqyS2zj",
    "name": "Cosmos - small",
-   "role": "supporting"
+   "role": "supporting",
+   "group": "recBBspY4MFTub0X4"
   },
   {
-   "id": "recEJ0KuPEOJsgpqX",
+   "id": "recZXrmjK40GEgVks",
    "name": "Daffodil",
-   "role": "supporting"
+   "role": "supporting",
+   "group": "recEJ0KuPEOJsgpqX"
   },
   {
-   "id": "recUVtty47J6FuM9B",
+   "id": "recD4mlbEDeWe6ONY",
    "name": "Dahlia - bud",
-   "role": "filler"
+   "role": "filler",
+   "group": "recUVtty47J6FuM9B"
   },
   {
-   "id": "recQeMKt1VRKaRqBj",
+   "id": "recC3LM7U4D8onlkY",
    "name": "Dahlia - large",
    "role": "statement",
+   "group": "recQeMKt1VRKaRqBj",
    "tier": "Premium"
   },
   {
-   "id": "recHncdyv82wdO1A8",
+   "id": "recEaypWCvVlafkCX",
    "name": "Dahlia - medium",
    "role": "statement",
+   "group": "recHncdyv82wdO1A8",
    "tier": "Premium"
   },
   {
-   "id": "rech3xBpOZFmh8OI3",
+   "id": "recpYeT04THmNOOfi",
    "name": "Dahlia - small",
-   "role": "supporting"
+   "role": "supporting",
+   "group": "rech3xBpOZFmh8OI3"
   },
   {
-   "id": "recuHZCTeQrWt8wFT",
+   "id": "rec2QgwLZFcps7GBQ",
    "name": "Daisy",
-   "role": "supporting"
+   "role": "supporting",
+   "group": "recuHZCTeQrWt8wFT"
   },
   {
-   "id": "recZ0rX3m9bH6gyPY",
-   "name": "Daisy - tiny spray",
-   "role": "filler"
+   "id": "recQAVO3fT00TozOa",
+   "name": "Daisy - Extra Small",
+   "role": "filler",
+   "group": "recZ0rX3m9bH6gyPY"
   },
   {
-   "id": "recuvxHinhI0XlRQh",
+   "id": "recYorxz6G5qIGeRK",
    "name": "Delphinium",
    "role": "statement",
-   "tier": "Luxe"
+   "group": "recuvxHinhI0XlRQh",
+   "tier": "Luxe",
+   "pairs": [
+    "recwx7SkMYxk0CkJZ"
+   ]
   },
   {
-   "id": "rec8WjNFS88ZjG7ka",
-   "name": "Delphinium - small",
-   "role": "supporting"
+   "id": "rec1VTE98M2q6zcYy",
+   "name": "Delphinium - Small",
+   "role": "supporting",
+   "group": "rec8WjNFS88ZjG7ka"
   },
   {
-   "id": "recDaOkeVV2bw1Czf",
-   "name": "Dogwood - single",
-   "role": "filler"
+   "id": "recXhXTgRfqo0i0eQ",
+   "name": "Dogwood Flower",
+   "role": "filler",
+   "group": "recDaOkeVV2bw1Czf"
   },
   {
-   "id": "rec8mxJN14V9EBApw",
-   "name": "Dried Wheat",
-   "role": "filler"
+   "id": "recvth3yKIP4JSyyJ",
+   "name": "Flower Buds",
+   "role": "filler",
+   "group": "rec2uLFi74yTpznwK"
   },
   {
-   "id": "recfqSiBaKLgKUNBY",
+   "id": "recwBmsKPGtNpJecu",
+   "name": "Fruit Blossom Stem",
+   "role": "filler",
+   "group": "recnnx26XQHVXw8mH"
+  },
+  {
+   "id": "recSavC8IS5xcbbD0",
    "name": "Gardenia",
-   "role": "statement"
+   "role": "statement",
+   "group": "recfqSiBaKLgKUNBY",
+   "photo": "photos/flowers/attzgb5cksyIx1aVv.jpg"
   },
   {
-   "id": "recggYHxkp9JdEb9g",
+   "id": "recWvq6WGh5LHWBBR",
+   "name": "Gardenia Leaves",
+   "role": "filler",
+   "group": "recGg2FEdWYEwD9Rd"
+  },
+  {
+   "id": "recb67uEEmVW3Mxm3",
    "name": "Ginger",
    "role": "statement",
+   "group": "recggYHxkp9JdEb9g",
    "tier": "Premium"
   },
   {
-   "id": "recNlLif93MJ1o9kh",
+   "id": "recCteRj5pFP01tfF",
    "name": "Hellebores",
-   "role": "supporting"
+   "role": "supporting",
+   "group": "recNlLif93MJ1o9kh",
+   "pairs": [
+    "recn06qInMLhMNMG6"
+   ]
   },
   {
-   "id": "recpgO06iNgBAwgUg",
+   "id": "rec4Gmov4mLRlWH2p",
    "name": "Hibiscus",
    "role": "statement",
-   "tier": "Premium"
+   "group": "recpgO06iNgBAwgUg",
+   "tier": "Premium",
+   "photo": "photos/flowers/attmA3FeEDum2axcs.jpg",
+   "pairs": [
+    "recDkTShq43FfrNU0"
+   ]
   },
   {
-   "id": "rec9oICfjardRMGCF",
-   "name": "Hydrangea (Small 3-4 blossoms)",
-   "role": "filler"
+   "id": "recwSkzGBIMEmsApn",
+   "name": "Hydrangea - Single",
+   "role": "filler",
+   "group": "recd3TLgIBga3uQU4"
   },
   {
-   "id": "recnnx26XQHVXw8mH",
-   "name": "Hydrangea / Sweet Pea / Fruit Blossom - set of 12",
-   "role": "filler"
+   "id": "recS6S7AzeZcKzEIj",
+   "name": "Hydrangea - Small",
+   "role": "filler",
+   "group": "rec9oICfjardRMGCF"
   },
   {
-   "id": "recd3TLgIBga3uQU4",
-   "name": "Hydrangea or sweet pea single",
-   "role": "filler"
+   "id": "recfGUwXAhOjIIXHo",
+   "name": "Hydrangea Leaves",
+   "role": "filler",
+   "group": "recC1jhtzXBBRAxlw"
   },
   {
-   "id": "recOOJDJWwgk8t2PM",
-   "name": "Individually Wired Petals",
-   "role": "filler"
+   "id": "recwdHEwGaehDqduT",
+   "name": "Hydrangeas",
+   "role": "filler",
+   "group": "recnnx26XQHVXw8mH"
   },
   {
-   "id": "reca7AOG8VtjhZujc",
-   "name": "Leaves - 3 large rose",
-   "role": "filler"
-  },
-  {
-   "id": "recGg2FEdWYEwD9Rd",
-   "name": "Leaves - 3 magnolia or peony or other (not rose)",
-   "role": "filler"
-  },
-  {
-   "id": "recId8c1OzhK06YHh",
-   "name": "Leaves - 3 small rose",
-   "role": "filler"
-  },
-  {
-   "id": "reccD5110WRXyrO4R",
-   "name": "Leaves - leaf spray",
-   "role": "filler"
-  },
-  {
-   "id": "rec6f8RLX64pUkH94",
-   "name": "Leaves - leaf spray simple",
-   "role": "filler"
-  },
-  {
-   "id": "recC1jhtzXBBRAxlw",
-   "name": "Leaves - XL rose or hydrangea",
-   "role": "filler"
-  },
-  {
-   "id": "reckQFV7vOp4S4itg",
+   "id": "recorHjuLZiOC1ACV",
    "name": "Lily",
-   "role": "statement"
+   "role": "statement",
+   "group": "reckQFV7vOp4S4itg"
   },
   {
-   "id": "recMrk1sss202Fh7o",
-   "name": "Lily of the Valley - 3 stems",
-   "role": "filler"
+   "id": "recLGmokGf1g0xCcp",
+   "name": "Lily of the Valley",
+   "role": "filler",
+   "group": "recMrk1sss202Fh7o"
   },
   {
-   "id": "receCfBM2hY4IRtqA",
+   "id": "reckhl7OHNTJGqgz6",
    "name": "Lisianthus",
-   "role": "supporting"
+   "role": "supporting",
+   "group": "receCfBM2hY4IRtqA"
   },
   {
-   "id": "recV1xdqM9QOQNHZ7",
-   "name": "magnolia - modern",
-   "role": "statement"
+   "id": "recFdhFnVeHSMxSqV",
+   "name": "Magnolia",
+   "role": "statement",
+   "group": "recV1xdqM9QOQNHZ7",
+   "photo": "photos/flowers/atthmwt9IRSHCSkzY.jpg"
   },
   {
-   "id": "recRDvSsc2FrAIaHR",
-   "name": "Monstera - large",
-   "role": "filler"
+   "id": "rec2otVrrJHDk5KnD",
+   "name": "Magnolia Leaves",
+   "role": "filler",
+   "group": "recGg2FEdWYEwD9Rd"
   },
   {
-   "id": "reczM2yVCJXxx9UTl",
-   "name": "Monstera - small",
-   "role": "filler"
+   "id": "recM2udWiCN15VjlI",
+   "name": "Marigold",
+   "role": "supporting",
+   "group": "recCyzBgj3sCNyjtY"
   },
   {
-   "id": "recyXuWoIIqSPMRUk",
-   "name": "open rose extra large - edged / painted",
-   "role": "statement"
+   "id": "recYSYVbaxK2uFEFA",
+   "name": "Open Rose - Large",
+   "role": "supporting",
+   "group": "recM2M25MfOhPg38e"
   },
   {
-   "id": "recVKNjaSTU1rhRt6",
-   "name": "open rose extra large - metallic",
-   "role": "statement"
+   "id": "recDa6APURX2zRSR6",
+   "name": "Open Rose - Medium",
+   "role": "supporting",
+   "group": "recVIlabh6lDjaBbq"
   },
   {
-   "id": "recffBOp9uZnO4R07",
-   "name": "open rose extra large - regular",
-   "role": "statement"
+   "id": "rechulAxyCuLz21kK",
+   "name": "Open Rose - Small",
+   "role": "supporting",
+   "group": "recjyWxEgUatgFyMq"
   },
   {
-   "id": "reccef6Y1BdHPOEDp",
-   "name": "open rose large - edged / painted",
-   "role": "supporting"
+   "id": "recDoDoB2wZxMyTil",
+   "name": "Orchid - Cymbidium",
+   "role": "statement",
+   "group": "reckjps8Gg1JA9ZaF"
   },
   {
-   "id": "recQW93AszrXhbX2e",
-   "name": "open rose large - metallic",
-   "role": "supporting"
+   "id": "rect4lCHCX54EKkcF",
+   "name": "Orchid - Dendrobium",
+   "role": "supporting",
+   "group": "recoNqHUufYUDCn0m"
   },
   {
-   "id": "recM2M25MfOhPg38e",
-   "name": "open rose large - regular",
-   "role": "supporting"
+   "id": "recT1IFVGlB3cbH1m",
+   "name": "Orchid - Moth",
+   "role": "statement",
+   "group": "reccMdbjabtUDd8Kt"
   },
   {
-   "id": "recPFOe3b3WD71S2N",
-   "name": "open rose medium - edged / painted",
-   "role": "supporting"
+   "id": "rec8GzW7q59NZKoz6",
+   "name": "Orchid - Vanda",
+   "role": "supporting",
+   "group": "recUL0UOQNm81jU2T"
   },
   {
-   "id": "recjbtTsqu5nJtdwx",
-   "name": "open rose medium - metallic",
-   "role": "supporting"
-  },
-  {
-   "id": "recVIlabh6lDjaBbq",
-   "name": "open rose medium - regular",
-   "role": "supporting"
-  },
-  {
-   "id": "recJUWHpxajGmudpY",
-   "name": "open rose small - edged / painted",
-   "role": "supporting"
-  },
-  {
-   "id": "recL4Gwr3wrkTtPkf",
-   "name": "open rose small - metallic",
-   "role": "supporting"
-  },
-  {
-   "id": "recjyWxEgUatgFyMq",
-   "name": "open rose small - regular",
-   "role": "supporting"
-  },
-  {
-   "id": "reckjps8Gg1JA9ZaF",
-   "name": "orchid - cymbidium",
-   "role": "statement"
-  },
-  {
-   "id": "recoNqHUufYUDCn0m",
-   "name": "orchid - dendrobium",
-   "role": "supporting"
-  },
-  {
-   "id": "reccMdbjabtUDd8Kt",
-   "name": "orchid - moth",
-   "role": "statement"
-  },
-  {
-   "id": "recUL0UOQNm81jU2T",
-   "name": "orchid - vanda",
-   "role": "supporting"
-  },
-  {
-   "id": "recSp4ETYxuCDBPRL",
+   "id": "recV30ryhMKbMat7c",
    "name": "Palm Leaf",
    "role": "statement",
+   "group": "recSp4ETYxuCDBPRL",
    "tier": "Luxe"
   },
   {
-   "id": "recu55FnFGDTS0kBm",
-   "name": "Palm Leaf - small or banana leaf",
-   "role": "filler"
+   "id": "recjWGmogwHzw95Aw",
+   "name": "Peony - Bud",
+   "role": "filler",
+   "group": "recuTYUPrSHSQ9SGF"
   },
   {
-   "id": "recuTYUPrSHSQ9SGF",
-   "name": "Peony - bud",
-   "role": "filler"
+   "id": "recRXeqXa3cLk8x4J",
+   "name": "Peony Leaves",
+   "role": "filler",
+   "group": "recGg2FEdWYEwD9Rd"
   },
   {
-   "id": "recThC7ODeyEqarQv",
-   "name": "Peony - large / closed",
-   "role": "statement",
-   "tier": "Luxe"
-  },
-  {
-   "id": "rec1rWt9jdV9kTxfs",
-   "name": "Peony - large / open",
-   "role": "statement",
-   "tier": "Premium"
-  },
-  {
-   "id": "recgbvqQNt91AGFj1",
-   "name": "Peony - medium / open",
-   "role": "statement",
-   "tier": "Premium"
-  },
-  {
-   "id": "recc4MmOxIcsg7YlB",
-   "name": "Peony - small / closed",
-   "role": "supporting"
-  },
-  {
-   "id": "recJMLSxSZmKyT12t",
-   "name": "Peony - small / open",
-   "role": "supporting"
-  },
-  {
-   "id": "recYfltavYcyAWp9o",
+   "id": "rech9yvUsI0OkJB6W",
    "name": "Plumeria",
-   "role": "supporting"
+   "role": "supporting",
+   "group": "recYfltavYcyAWp9o",
+   "pairs": [
+    "recDkTShq43FfrNU0"
+   ]
   },
   {
-   "id": "recfu2VOrLBGx0aet",
-   "name": "poinsettia",
+   "id": "recY6cEwgdknq23DV",
+   "name": "Poinsettia",
    "role": "statement",
+   "group": "recfu2VOrLBGx0aet",
    "tier": "Premium"
   },
   {
-   "id": "recstZbgSqoiYQtUM",
+   "id": "recHNUt21vXRfDKeG",
+   "name": "Poppy",
+   "role": "statement",
+   "group": "recabLW8TzP7xlhL8",
+   "photo": "photos/flowers/attZ9mlUTshtototA.jpg"
+  },
+  {
+   "id": "recNLyoqA0OaoXjJd",
    "name": "Protea",
    "role": "statement",
+   "group": "recstZbgSqoiYQtUM",
    "tier": "Luxe"
   },
   {
-   "id": "rec6bf9RozKdyebsi",
+   "id": "recAAGLnVDG1T1466",
    "name": "Ranunculus",
    "role": "statement",
+   "group": "rec6bf9RozKdyebsi",
    "tier": "Premium"
   },
   {
-   "id": "reck8uHjn6HgQSZDy",
-   "name": "Ranunculus - butterfly",
-   "role": "supporting"
+   "id": "recOcdyGqhBo9aIQb",
+   "name": "Ranunculus - Butterfly",
+   "role": "supporting",
+   "group": "reck8uHjn6HgQSZDy"
   },
   {
-   "id": "recnSNP1eyB0qoVpx",
-   "name": "Ranunculus - small",
-   "role": "supporting"
+   "id": "recGhcNCDFa9QM2yS",
+   "name": "Ranunculus - Small",
+   "role": "supporting",
+   "group": "recnSNP1eyB0qoVpx"
   },
   {
-   "id": "recWNG5VVOTo1JofX",
-   "name": "Rose - heirloom or garden",
-   "role": "statement"
+   "id": "recu2IQG4DNXhNZvA",
+   "name": "Rose - Bud",
+   "role": "filler",
+   "group": "recJmwVZ0mcL4yf0u"
   },
   {
-   "id": "recu9GOe0t13STjan",
-   "name": "Rose - large",
-   "role": "statement"
+   "id": "recHRFwZazV7kaytH",
+   "name": "Rose - Garden",
+   "role": "statement",
+   "group": "recWNG5VVOTo1JofX",
+   "pairs": [
+    "recXjWW4mkgpgBqqz"
+   ]
   },
   {
-   "id": "recq6LBq7MH8fopoz",
-   "name": "Rose - medium",
-   "role": "statement"
+   "id": "rec85Vd2EBs4zdkJc",
+   "name": "Rose - Heirloom",
+   "role": "statement",
+   "group": "recWNG5VVOTo1JofX"
   },
   {
-   "id": "recmrK9mM4uTAzclP",
-   "name": "Rose - small",
-   "role": "supporting"
+   "id": "recpYFktG1fG7D2tO",
+   "name": "Rose - Large",
+   "role": "statement",
+   "group": "recu9GOe0t13STjan"
   },
   {
-   "id": "recvQ4ABZMxVsFB78",
-   "name": "Rose - spray",
-   "role": "filler"
+   "id": "recm4WRb0hnZjkqym",
+   "name": "Rose - Medium",
+   "role": "statement",
+   "group": "recq6LBq7MH8fopoz"
   },
   {
-   "id": "recJmwVZ0mcL4yf0u",
-   "name": "Rose Bud",
-   "role": "filler"
+   "id": "rec6KBBKTReZIrHoZ",
+   "name": "Rose - Small",
+   "role": "supporting",
+   "group": "recmrK9mM4uTAzclP",
+   "pairs": [
+    "recS6S7AzeZcKzEIj"
+   ]
   },
   {
-   "id": "recR78sYHbVOTOPSg",
+   "id": "recwqbQeLdCXnscvI",
+   "name": "Rose - Spray",
+   "role": "filler",
+   "group": "recvQ4ABZMxVsFB78"
+  },
+  {
+   "id": "rec8axHX1BI9LMkt3",
+   "name": "Rose Leaves - Large",
+   "role": "filler",
+   "group": "reca7AOG8VtjhZujc"
+  },
+  {
+   "id": "reccGq8FiDj9L9hoI",
+   "name": "Rose Leaves - Small",
+   "role": "filler",
+   "group": "recId8c1OzhK06YHh"
+  },
+  {
+   "id": "recvWtxMXfQ3DCpga",
+   "name": "Ruscus Stem",
+   "role": "filler",
+   "group": "reccD5110WRXyrO4R"
+  },
+  {
+   "id": "recsyPvk37M29ov1b",
    "name": "Safflower",
    "role": "statement",
+   "group": "recR78sYHbVOTOPSg",
    "tier": "Luxe"
   },
   {
-   "id": "recS1YHNOZIfuyTFv",
+   "id": "recn06qInMLhMNMG6",
    "name": "Scabiosa",
-   "role": "supporting"
+   "role": "supporting",
+   "group": "recS1YHNOZIfuyTFv"
   },
   {
-   "id": "recf1TQOmIC9SRIf2",
-   "name": "Succulent or bromeliad",
-   "role": "supporting"
+   "id": "recO5gdGXn5LqTeeD",
+   "name": "Succulent",
+   "role": "supporting",
+   "group": "recf1TQOmIC9SRIf2"
   },
   {
-   "id": "recVqFFsiKoDLV2ic",
+   "id": "recsv4tFIacj53E5p",
+   "name": "Sweet Pea - Single",
+   "role": "filler",
+   "group": "recd3TLgIBga3uQU4"
+  },
+  {
+   "id": "recF14cIVeILbQyrW",
+   "name": "Sweet Pea Stem",
+   "role": "filler",
+   "group": "recnnx26XQHVXw8mH"
+  },
+  {
+   "id": "recxMS35Dp7sWlA1y",
+   "name": "Thistle",
+   "role": "filler",
+   "group": "rec0BEeOWsWRD297B"
+  },
+  {
+   "id": "recwx7SkMYxk0CkJZ",
    "name": "Tulip",
    "role": "statement",
-   "tier": "Premium"
+   "group": "recVqFFsiKoDLV2ic",
+   "tier": "Premium",
+   "photo": "photos/flowers/attsSfOIYqUp1T5Z5.jpg"
   }
  ],
  "premiumUpgrades": {
