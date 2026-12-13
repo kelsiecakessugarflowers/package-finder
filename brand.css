@@ -24,6 +24,7 @@
   --kc-mist:#E8F0F1;
   --kc-butter:#FAF0C5;
   --kc-ink:#1a1819;         /* body text */
+  --kc-plum-grey:#5C5458;   /* labels, small print (estimator) */
 
   /* Roles */
   --kc-bg:var(--kc-cream);
