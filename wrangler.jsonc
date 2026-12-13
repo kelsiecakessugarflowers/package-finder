@@ -5,6 +5,9 @@
   "compatibility_date": "2026-11-01",
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/data.json", "/copy.json"] },   // so the quiz can read them (CORS)
   "observability": { "enabled": true },
+  // Retry queue for Airtable saves that failed (see saveOrQueue in worker.js). Created automatically on deploy.
+  "kv_namespaces": [{ "binding": "SAVE_QUEUE" }],
+  "triggers": { "crons": ["*/10 * * * *"] },
   "vars": {
     "AIRTABLE_BASE": "app93rZTtyXYVWYJr",
     "PROJECTS_TABLE": "tbl9LF35NrPvODWD1",

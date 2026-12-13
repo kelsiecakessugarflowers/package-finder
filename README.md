@@ -198,3 +198,14 @@ Anonymous events only: no names, emails or dates.
 Opened directly, the estimator loads GTM itself. Inside a Showit iframe it posts events to the parent page,
 where the quiz's `gtm-iframe-bridge.js` passes them to the site's GTM. Add `https://package-finder.kelsie-a54.workers.dev`
 to the bridge's trusted origins.
+
+## If Airtable is down: the retry queue
+Every save to Airtable (estimate leads, quiz leads) is tried 3 times right away. If it still fails (Airtable down or busy, a
+renamed field, an expired token), the save waits in Cloudflare storage (KV namespace bound as `SAVE_QUEUE`, created
+automatically on deploy) and a timer retries it every 10 minutes until it goes through. The visitor sees a normal
+"sent" message, and the Airtable automation emails them when the record is finally created. To check on it:
+Cloudflare > Workers > package-finder > Logs, search `SAVE QUEUED`, `QUEUED SAVE STILL FAILING` or `QUEUED SAVE WENT THROUGH`.
+
+## Speed
+Flower photos are saved as small 240px WebP files by the sync, and browsers keep them for a year (`_headers`).
+A changed photo in Airtable gets a new file name, so the new one always shows.

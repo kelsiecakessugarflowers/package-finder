@@ -89,7 +89,48 @@ const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M}'’ .-]{0,39}$/u;
 const okName = v => NAME_RE.test(v) && !/(https?|www\.|\.(com|net|org|co|io|ru|xyz))/i.test(v);
 const MAX_PHOTOS = 5, MAX_PHOTO_BYTES = 5 * 1024 * 1024;   // Airtable's direct upload limit is 5 MB per file
 
+// ---- Saving to Airtable, with a retry queue ----
+// Each save is tried 3 times right away. If Airtable still says no (down, busy, a changed field or token), the save is
+// kept in Cloudflare storage (SAVE_QUEUE) and the timer in wrangler.jsonc retries it every 10 minutes until it goes
+// through, so nobody's details are lost. The Airtable automation emails them when the record is finally created.
+// Logs (Cloudflare > package-finder > Logs): "SAVE QUEUED", "QUEUED SAVE WENT THROUGH", "QUEUED SAVE STILL FAILING".
+async function airtableSave(env, path, method, body) {
+  let status = 0, detail = '';
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise(r => setTimeout(r, 400 * i));
+    try {
+      const r = await fetch(`https://api.airtable.com/v0/${env.AIRTABLE_BASE}/${path}`, {
+        method, headers: {Authorization: `Bearer ${env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+      if (r.ok) return {ok: true, data: await r.json()};
+      status = r.status; detail = await r.text();
+    } catch (e) { status = 0; detail = String(e); }
+    if (status && status < 500 && status !== 429) break;   // a real error (bad field, token): only the queue can wait it out
+  }
+  return {ok: false, status, detail: String(detail).slice(0, 500)};
+}
+async function saveOrQueue(env, kind, path, method, body) {
+  const r = await airtableSave(env, path, method, body);
+  if (r.ok) return r;
+  try {
+    await env.SAVE_QUEUE.put(`save:${Date.now()}:${crypto.randomUUID().slice(0, 8)}`,
+      JSON.stringify({kind, path, method, body, queuedAt: new Date().toISOString(), error: `${r.status} ${r.detail}`}));
+    console.error('SAVE QUEUED', kind, r.status, r.detail); r.queued = true;
+  } catch (e) { console.error('SAVE NOT QUEUED', kind, r.status, r.detail, String(e), JSON.stringify(body)); }
+  return r;
+}
+async function retryQueued(env) {
+  if (!env.SAVE_QUEUE) return;
+  const {keys} = await env.SAVE_QUEUE.list({prefix: 'save:', limit: 50});   // oldest first
+  for (const {name} of keys) {
+    const job = await env.SAVE_QUEUE.get(name, 'json'); if (!job) continue;
+    const r = await airtableSave(env, job.path, job.method, job.body);
+    if (r.ok) { await env.SAVE_QUEUE.delete(name); console.log('QUEUED SAVE WENT THROUGH', job.kind, 'from', job.queuedAt); }
+    else console.error('QUEUED SAVE STILL FAILING', job.kind, 'from', job.queuedAt, r.status, r.detail);
+  }
+}
+
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(retryQueued(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/build-estimate') {   // running total only: the browser never gets per-flower prices
@@ -170,14 +211,10 @@ async function lead(request, env) {
     [L.pkg]: s(b.packageName, 60), [L.estimate]: Number(b.estimate) || undefined, [L.utm]: s(b.utmSource, 80), [L.submitted]: new Date().toISOString(),
     ...(path ? {[L.path]: path, [L.flowers]: [b.later ? 'Choosing flowers later' : '', picksText(picks)].filter(Boolean).join('\n')} : {}),
   };
-  // One row per email: a second visit updates the same row
-  const r = await fetch(`https://api.airtable.com/v0/${env.AIRTABLE_BASE}/${env.LEADS_TABLE}`, {
-    method: 'PATCH', headers: {Authorization: `Bearer ${env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json'},
-    body: JSON.stringify({performUpsert: {fieldsToMergeOn: [L.email]}, records: [{fields}]}),
-  });
-  if (!r.ok) { console.error('airtable lead', r.status, await r.text()); return json({ok: true, lead: ''}); }   // never block the visitor on our side
-  const id = (await r.json()).records[0].id;
-  return json({ok: true, lead: await makeLeadToken(id, env)});
+  // One row per email: a second visit updates the same row. If Airtable is down, the save waits in the retry queue.
+  const r = await saveOrQueue(env, 'estimate lead', env.LEADS_TABLE, 'PATCH', {performUpsert: {fieldsToMergeOn: [L.email]}, records: [{fields}]});
+  if (!r.ok) return json({ok: true, lead: ''});   // never block the visitor on our side (queued saves still email them once they go through)
+  return json({ok: true, lead: await makeLeadToken(r.data.records[0].id, env)});
 }
 
 async function quizLead(request, env) {
@@ -195,21 +232,9 @@ async function quizLead(request, env) {
     [Q.occasion]: s(b.occasion, 40), [Q.eventDate]: /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate || '') ? b.eventDate : undefined, [Q.size]: s(b.size, 20),
     [Q.style]: s(b.style, 40), [Q.palette]: s(b.palette, 60), [Q.recommended]: s(b.recommended, 120),
   };
-  // The spam-check token is used up by now, so retry Airtable here (busy/rate-limited answers) rather than in the browser
-  let status = 0, detail = '';
-  for (let i = 0; i < 3; i++) {
-    if (i) await new Promise(r => setTimeout(r, 400 * i));
-    const r = await fetch(`https://api.airtable.com/v0/${env.AIRTABLE_BASE}/${env.QUIZ_TABLE}`, {
-      method: 'POST', headers: {Authorization: `Bearer ${env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json'},
-      body: JSON.stringify({records: [{fields}], typecast: true}),
-    });
-    if (r.ok) return json({ok: true});
-    status = r.status; detail = await r.text();
-    if (status < 500 && status !== 429) break;   // a real error (bad field etc.): retrying won't help
-  }
-  // Still not saved: the whole signup goes to the Worker's logs (Cloudflare > package-finder > Logs, search "QUIZ LEAD NOT SAVED")
-  console.error('QUIZ LEAD NOT SAVED', status, detail, JSON.stringify({email, name: s(b.name, 80), result: b.result, tags: b.tags}));
-  return json({ok: false, error: 'save failed'}, 502);
+  // The spam-check token is used up by now, so retrying happens here (and in the retry queue), not in the browser
+  const r = await saveOrQueue(env, 'quiz lead', env.QUIZ_TABLE, 'POST', {records: [{fields}], typecast: true});
+  return r.ok || r.queued ? json({ok: true}) : json({ok: false, error: 'save failed'}, 502);
 }
 
 async function inquiry(request, env, ctx) {

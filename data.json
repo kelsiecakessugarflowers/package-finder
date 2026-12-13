@@ -333,14 +333,14 @@
    "name": "Anemone",
    "role": "statement",
    "group": "recabLW8TzP7xlhL8",
-   "photo": "photos/flowers/attMnKomQU7JZXwyX.png"
+   "photo": "photos/flowers/attMnKomQU7JZXwyX.webp"
   },
   {
    "id": "recXjWW4mkgpgBqqz",
    "name": "Anthurium Lily",
    "role": "supporting",
    "group": "recB2F1zGJqYUjluk",
-   "photo": "photos/flowers/attWOOuyNkJPJgpf8.png"
+   "photo": "photos/flowers/attWOOuyNkJPJgpf8.webp"
   },
   {
    "id": "recgifZdQwlCZmlpW",
@@ -403,7 +403,7 @@
    "name": "Cosmos",
    "role": "statement",
    "group": "recI8V5wGRQxUExWF",
-   "photo": "photos/flowers/attCiQK36mrCceOtH.png"
+   "photo": "photos/flowers/attCiQK36mrCceOtH.webp"
   },
   {
    "id": "recmMDlFbbUqyS2zj",
@@ -494,7 +494,7 @@
    "name": "Gardenia",
    "role": "statement",
    "group": "recfqSiBaKLgKUNBY",
-   "photo": "photos/flowers/attzgb5cksyIx1aVv.jpg"
+   "photo": "photos/flowers/attzgb5cksyIx1aVv.webp"
   },
   {
    "id": "recWvq6WGh5LHWBBR",
@@ -523,7 +523,7 @@
    "name": "Hibiscus",
    "role": "statement",
    "group": "recpgO06iNgBAwgUg",
-   "photo": "photos/flowers/attmA3FeEDum2axcs.jpg",
+   "photo": "photos/flowers/attmA3FeEDum2axcs.webp",
    "pairs": [
     "recDkTShq43FfrNU0"
    ],
@@ -576,7 +576,7 @@
    "name": "Magnolia",
    "role": "statement",
    "group": "recV1xdqM9QOQNHZ7",
-   "photo": "photos/flowers/atthmwt9IRSHCSkzY.jpg"
+   "photo": "photos/flowers/atthmwt9IRSHCSkzY.webp"
   },
   {
    "id": "rec2otVrrJHDk5KnD",
@@ -672,7 +672,7 @@
    "name": "Poppy",
    "role": "statement",
    "group": "recabLW8TzP7xlhL8",
-   "photo": "photos/flowers/attZ9mlUTshtototA.jpg"
+   "photo": "photos/flowers/attZ9mlUTshtototA.webp"
   },
   {
    "id": "recNLyoqA0OaoXjJd",
@@ -808,7 +808,7 @@
    "name": "Tulip",
    "role": "statement",
    "group": "recVqFFsiKoDLV2ic",
-   "photo": "photos/flowers/attsSfOIYqUp1T5Z5.jpg",
+   "photo": "photos/flowers/attsSfOIYqUp1T5Z5.webp",
    "premium": 25
   }
  ],

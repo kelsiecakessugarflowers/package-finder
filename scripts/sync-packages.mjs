@@ -106,14 +106,19 @@ async function catalogRecords() {
 const PHOTO_DIR = 'photos/flowers';
 await mkdir(PHOTO_DIR, {recursive: true});
 const keepPhotos = new Set();
+// Saved small (240px WebP, ~15 KB) so the flower list loads fast on phones. Needs sharp (the workflow installs it);
+// without it the photo is saved as it comes from Airtable.
+let sharp = null; try { sharp = (await import('sharp')).default; } catch (e) { console.log('sharp not installed: photos saved full size'); }
 async function photoFor(att) {
   if (!att) return '';
-  const ext = /png/.test(att.type) ? 'png' : 'jpg', file = `${PHOTO_DIR}/${att.id}.${ext}`;
+  const ext = sharp ? 'webp' : /png/.test(att.type) ? 'png' : 'jpg', file = `${PHOTO_DIR}/${att.id}.${ext}`;
   keepPhotos.add(`${att.id}.${ext}`);
   try { await access(file); return file; } catch (e) {}
-  const url = att.thumbnails?.large?.url || att.url;   // ~512px: plenty for a small picker photo
+  const url = att.thumbnails?.large?.url || att.url;
   const r = await fetch(url); if (!r.ok) { console.log('Photo not copied:', att.filename, r.status); return ''; }
-  await writeFile(file, Buffer.from(await r.arrayBuffer())); return file;
+  const buf = Buffer.from(await r.arrayBuffer());
+  await writeFile(file, sharp ? await sharp(buf).rotate().resize(240, 240, {fit: 'inside', withoutEnlargement: true}).webp({quality: 80}).toBuffer() : buf);
+  return file;
 }
 // Public data.json only says how much a Premium flower adds; the Premium/Luxe names stay private
 const UP = PC.premiumUpgrades || {Premium: 25, Luxe: 50};
