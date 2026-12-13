@@ -851,5 +851,9 @@
    "supporting": 36,
    "filler": 24
   }
+ },
+ "buildLimits": {
+  "perFlower": 10,
+  "total": 40
  }
 }

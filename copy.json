@@ -197,5 +197,7 @@
  "tagPairs": "💐 Recommended",
  "flowerPhotoNote": "These flower photos are all examples of past work. Your flowers are made to order for your design.",
  "nameInvalid": "Please use letters only for your name (no links or symbols).",
- "buildIncludes": "All custom packages include shipping with insurance and personalized support from a highly experienced sugar artist. Your cake design is in good hands, and we can't wait to get creative with you!"
+ "buildIncludes": "All custom packages include shipping with insurance and personalized support from a highly experienced sugar artist. Your cake design is in good hands, and we can't wait to get creative with you!",
+ "buildLimitNote": "We can estimate up to {perFlower} of one flower and {total} flowers in all online. For a bigger design, choose a package or chat with Kelsie about what's possible.",
+ "buildLimitCall": "Book a call"
 }

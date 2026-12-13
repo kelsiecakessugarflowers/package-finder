@@ -117,18 +117,26 @@ function trimPicks(p) {   // a smaller package: drop the last-added extras
 const recommended = () => new Set(Object.keys(livePicks()).flatMap(id => FL[id]?.role === 'statement' ? FL[id].pairs || [] : []));
 const thumb = f => f.photo ? `<img class="fthumb" src="${esc(f.photo)}" alt="" loading="lazy">` : '';
 const tierTag = f => f.premium ? ` <span class="tag tier">${esc(t('tierPremium'))}</span>` : '';
+// Build from scratch: most stems we estimate online (bigger designs go to a package or a call)
+const LIM = {perFlower: 10, total: 40};
+const canAdd = id => st.path !== 'build' || ((picks[id] || 0) < LIM.perFlower && stems() < LIM.total);
+function capPicks() {   // e.g. coming over from a big package: keep the first flowers, within the limits
+  let left = LIM.total;
+  for (const id of Object.keys(picks)) { const n = Math.min(picks[id], LIM.perFlower, left); if (n > 0) picks[id] = n; else delete picks[id]; left -= Math.max(n, 0); }
+}
 // "Choose flowers later" (package path): nothing is sent or charged for the flowers they had picked
 const livePicks = () => st.later && st.path === 'package' ? {} : picks;
 // Looks like the quote builder: a card per flower with a quantity, and "+ Add" opens a full list to pick from
 function pickerBlock(r, need) {   // r = role, or '' for build from scratch (no limit)
-  const have = r ? chosen(r) : stems(), full = !!r && have >= need;
+  const have = r ? chosen(r) : stems(), full = r ? have >= need : have >= LIM.total;
   const rows = Object.entries(picks).filter(([id]) => !r || FL[id]?.role === r);
   return `<div class="picker">
     ${r ? `<div class="pickhead"><b>${esc(t('pickRole_' + r))}</b><span class="${have === need ? 'done' : ''}">${esc(t('pickCount', {n: have, need}))}</span></div>` : ''}
     ${rows.map(([id, n]) => `<div class="fline${FL[id].photo ? ' hasthumb' : ''}">${thumb(FL[id])}<div class="fname">${esc(FL[id].name)}${tierTag(FL[id])}${r ? '' : `<small>${esc(t('pickRole_' + FL[id].role))}</small>`}</div>
-      <div class="qty"><button type="button" data-q="-1" data-id="${id}" aria-label="${esc(t('pickLess'))}">−</button><b>${n}</b><button type="button" data-q="1" data-id="${id}"${full ? ' disabled' : ''} aria-label="${esc(t('pickMore'))}">+</button></div>
+      <div class="qty"><button type="button" data-q="-1" data-id="${id}" aria-label="${esc(t('pickLess'))}">−</button><b>${n}</b><button type="button" data-q="1" data-id="${id}"${full || (!r && n >= LIM.perFlower) ? ' disabled' : ''} aria-label="${esc(t('pickMore'))}">+</button></div>
       <button type="button" class="linkbtn" data-unpick="${id}">${esc(t('pickRemove'))}</button></div>`).join('')}
     ${full ? '' : `<button type="button" class="addflower" data-addrole="${r}">${esc(t(r ? 'addFlowerRole_' + r : 'addFlower'))}</button>`}
+    ${!r && (full || rows.some(([, n]) => n >= LIM.perFlower)) ? `<p class="note limitnote">${esc(t('buildLimitNote', LIM))} <a href="${esc(D.callUrl)}" target="_blank" rel="noopener" data-cta="build_limit_call">${esc(t('buildLimitCall'))}</a></p>` : ''}
   </div>`;
 }
 function openFlowerDlg(r) {
@@ -162,7 +170,7 @@ function renderPicker(p) {
   }
 }
 function picksChanged() {
-  if (st.path === 'build') scheduleBuild();
+  if (st.path === 'build') { capPicks(); scheduleBuild(); }
   render();
 }
 function scheduleBuild() {
@@ -398,12 +406,13 @@ document.addEventListener('click', e => {
   if (e.target.id === 'flowerClose' || e.target.id === 'flowerDlg') $('#flowerDlg').close();
   if (fi) {
     const id = fi.dataset.fid, fl = FL[id], p = st.path === 'package' && D.packages.find(x => x.name === lastPkgName);
-    if (fl && !(p && chosen(fl.role) >= slotsFor(p)[fl.role])) { picks[id] = (picks[id] || 0) + 1; track('estimator_change', {field: 'flower', value: fl.name}); }
+    if (fl && canAdd(id) && !(p && chosen(fl.role) >= slotsFor(p)[fl.role])) { picks[id] = (picks[id] || 0) + 1; track('estimator_change', {field: 'flower', value: fl.name}); }
     $('#flowerDlg').close(); picksChanged();
   }
   if (e.target.closest('[data-unpick]')) { delete picks[e.target.closest('[data-unpick]').dataset.unpick]; picksChanged(); }
   if (qb) {
     const id = qb.dataset.id, n = (picks[id] || 0) + Number(qb.dataset.q);
+    if (Number(qb.dataset.q) > 0 && !canAdd(id)) return;
     if (n > 0) picks[id] = n; else delete picks[id];
     picksChanged();
   }
@@ -622,7 +631,7 @@ async function submitInquiry() {
 }
 
 Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).then(([d, copy]) => {
-  D = d; T = copy; loadGtm(d.gtmId);
+  D = d; T = copy; loadGtm(d.gtmId); Object.assign(LIM, d.buildLimits || {});
   { const x = new Date(); $('#date').min = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
   FL = Object.fromEntries((d.flowers || []).map(x => [x.id, x]));
   direct = d.inquiry.mode === 'direct' || new URLSearchParams(location.search).has('direct');

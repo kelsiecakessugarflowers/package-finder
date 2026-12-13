@@ -61,9 +61,18 @@ function cleanPicks(p) {   // {flowerId: quantity} -> only known flowers, whole 
   for (const [id, q] of Object.entries(p).slice(0, 200)) { const n = Math.floor(Number(q)); if (FLOWER[id] && n > 0) out[id] = Math.min(n, 500); }
   return out;
 }
-// Same as the quote builder: stems x per-stem price, + insurance, rounded to $5, never under the minimum order.
+// Build from scratch is capped (default 10 of one flower, 40 in all) so nobody can price 500 of one flower to work out
+// its per-stem price; bigger designs go to a package or a call. Same limits as the page (data.json buildLimits).
+const LIM = {perFlower: 10, total: 40, ...(DATA.buildLimits || {})};
+function capBuild(picks) {
+  const out = {}; let left = LIM.total;
+  for (const [id, q] of Object.entries(picks)) { const n = Math.min(q, LIM.perFlower, left); if (n > 0) { out[id] = n; left -= n; } }
+  return out;
+}
+// Same as the quote builder: stems x per-stem price, + insurance, rounded (roundTo), never under the minimum order.
 // Pro roles get the same discount as package prices.
 function buildTotal(picks, pro) {
+  picks = capBuild(picks);
   const C = PRICES.config; let sum = 0;
   for (const [id, n] of Object.entries(picks)) sum += (PRICES.prices[FLOWER[id].group || id] || 0) * n;   // customer-facing flower -> its price group
   if (!sum) return 0;
@@ -153,7 +162,7 @@ async function lead(request, env) {
   const badNames = [!okName(b.first) && 'first', !okName(b.last) && 'last'].filter(Boolean);
   if (badNames.length) return json({ok: false, error: 'name', fields: badNames}, 400);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate) ? b.eventDate : undefined;
-  const picks = cleanPicks(b.picks), path = PATHS[b.path] || '';
+  const path = PATHS[b.path] || '', picks = b.path === 'build' ? capBuild(cleanPicks(b.picks)) : cleanPicks(b.picks);
   if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; }   // worked out here, not trusted from the page
   const fields = {
     [L.email]: email, [L.first]: s(b.first, 80), [L.last]: s(b.last, 80), [L.phone]: s(b.phone, 40) || undefined, [L.notes]: s(b.notes, 2000) || undefined, [L.clientType]: s(b.clientType, 40), [L.eventType]: EVENT_TYPES.includes(b.eventType) ? (b.eventType === 'Other' && s(b.eventOther, 120) ? 'Other: ' + s(b.eventOther, 120) : b.eventType) : '',
@@ -213,7 +222,7 @@ async function inquiry(request, env, ctx) {
   if (!leadId && !(await turnstileOk(b.turnstile, request, env))) return json({ok: false, error: 'spam check failed'}, 403);
 
   // Flower pickers: the build total is worked out here, not trusted from the page
-  const picks = cleanPicks(b.picks), path = PATHS[b.path] || '';
+  const path = PATHS[b.path] || '', picks = b.path === 'build' ? capBuild(cleanPicks(b.picks)) : cleanPicks(b.picks);
   if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; b.packageId = ''; }
   // Validate
   const d = {
