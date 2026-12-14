@@ -671,7 +671,7 @@ function renderSummary() {
   const dateLong = new Date(st.date + 'T12:00:00').toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'});
   const rows = [
     ['sumRole', roleLabel(role())], ['sumEvent', st.eventType === 'Other' ? val('eventOther') || 'Other' : st.eventType], ['sumDate', dateLong], ['sumSize', st.size],
-    ['sumStyle', `<img src="photos/${st.style ? slug(st.style) : 'not-sure-yet'}.jpg" alt="">${esc(st.style || t('styleNotSure'))}`, true],
+    ['sumStyle', `${esc(st.style || t('styleNotSure'))}`, true],
     ['sumBudget', st.budget], ['sumPackage', pkg ? `${esc(pkg.name)}` : '', true],
   ].filter(r => r[1]);
   $('#summary').innerHTML = rows.map(([k, v, html]) => `<dt>${esc(t(k))}</dt><dd>${html ? v : esc(v)}</dd>`).join('');
