@@ -41,7 +41,13 @@ const countLine = (key, txt) => { const c = count(txt); return c ? t(key, c) : t
 // Opened directly: pushed to this page's GTM. Inside a Showit iframe: posted to the parent page,
 // where the quiz's gtm-iframe-bridge.js forwards them to the site's GTM.
 const framed = window !== window.parent;
+// Preview mode (?demo=start|cake|package|build|sent|inquire, used by preview.html): fills in sample answers so every
+// step can be looked at without typing. Nothing is sent: saves are faked, and analytics and the spam check are off.
+const DEMO = new URLSearchParams(location.search).get('demo') || '';
+if (DEMO) { const realFetch = window.fetch.bind(window);
+  window.fetch = (u, o) => /\/api\/(lead|inquiry|quiz-lead)/.test(String(u)) ? Promise.resolve(new Response(JSON.stringify({ok: true, lead: ''}), {headers: {'Content-Type': 'application/json'}})) : realFetch(u, o); }
 function track(event, data = {}) {
+  if (DEMO) return;
   const payload = {event, tool: 'price_estimator', ...data};
   if (framed) { try { parent.postMessage({type: 'quiz_analytics', ...payload}, '*'); } catch (e) {} }
   else { (window.dataLayer = window.dataLayer || []).push(payload); }
@@ -686,7 +692,7 @@ async function submitInquiry() {
 }
 
 Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).then(([d, copy]) => {
-  D = d; T = copy; loadGtm(d.gtmId); Object.assign(LIM, d.buildLimits || {});
+  D = d; T = copy; if (DEMO) d.inquiry.turnstileSiteKey = ''; else loadGtm(d.gtmId); Object.assign(LIM, d.buildLimits || {});
   { const x = new Date(); $('#date').min = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
   FL = Object.fromEntries((d.flowers || []).map(x => [x.id, x]));
   direct = d.inquiry.mode === 'direct' || new URLSearchParams(location.search).has('direct');
@@ -713,4 +719,28 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   render();
   history.replaceState({view: 'cake'}, '', location.pathname.endsWith('/inquire') ? './' + location.search : location.href); showView('cake');   // a reloaded /inquire starts over (its answers aren't kept) track('estimator_view');
   loadTurnstile('#tsLead', tok => { tsLeadToken = tok; });
+  if (DEMO) applyDemo(DEMO);
 });
+function applyDemo(k) {
+  if (k === 'start') return;
+  const set = (id, v) => { $('#' + id).value = v; };
+  const d = new Date(); d.setMonth(d.getMonth() + 6); d.setDate(d.getDate() + (6 - d.getDay()));   // a Saturday about 6 months out
+  st.eventType = 'Wedding'; set('eventType', 'Wedding'); renderRoles(); st.role = 'couple'; set('role', 'couple');
+  st.date = d.toISOString().slice(0, 10); set('date', st.date); dateTouched = true;
+  st.size = '3 tiers'; set('size', st.size); st.style = 'Cascading'; st.budget = '$1,000-$1,500'; set('budget', st.budget);
+  const show = sel => setTimeout(() => $(sel)?.scrollIntoView({block: 'start'}), 400);   // open each preview at the part it's about
+  if (k === 'cake') { render(); show('#pathCard'); return; }
+  const byRole = r => (D.flowers || []).filter(f => f.role === r);
+  if (k === 'build') {
+    st.path = 'build'; [['statement', 2], ['supporting', 4], ['filler', 3]].forEach(([r, n]) => { const f = byRole(r)[0]; if (f) picks[f.id] = n; });
+    render(); picksChanged(); show('#pickCard'); return;
+  }
+  st.path = 'package'; render();
+  const p = D.packages.find(x => x.name === lastPkgName);
+  if (p) { const sl = slotsFor(p); ROLES3.forEach(r => { const fs = byRole(r).slice(0, 2), n = sl[r] || 0; if (fs[0]) picks[fs[0].id] = Math.ceil(n / 2); if (fs[1] && n > 1) picks[fs[1].id] = Math.floor(n / 2); }); }
+  render(); picksChanged();
+  if (k === 'package') { show('#estimateCard'); return; }
+  set('leadFirst', 'Jess'); set('leadLast', 'Rivera'); set('leadEmail', 'jess@example.com'); set('leadPhone', '(813) 555-0100');
+  emailMe(); if (k === 'sent') show('#sendCard');
+  if (k === 'inquire') setTimeout(() => { $('#readyDlg').close(); goDetails(); set('vision', 'Soft blush garden roses with a little gold'); }, 300);
+}

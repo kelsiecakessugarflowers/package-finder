@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Preview every step | Price Estimator</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="brand.css">
+<style>
+/* Kelsie's preview board: every step of the estimator and booking page, live, with sample answers.
+   Each frame is the real page in preview mode (?demo=...): nothing is saved or emailed. Not linked anywhere public. */
+*{box-sizing:border-box}
+body{margin:0;background:var(--kc-bg);color:var(--kc-text);font:15px/1.45 var(--kc-font-body)}
+header{padding:18px 20px 8px;max-width:1700px;margin:0 auto}
+h1{margin:0;font-family:var(--kc-font-heading);font-weight:600;font-size:26px;color:var(--kc-plum)}
+header p{margin:4px 0 0;color:var(--kc-plum-grey,#5C5458)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tools button{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--kc-line);background:var(--kc-card);color:var(--kc-plum);cursor:pointer}
+.tools button.on{border-color:var(--kc-accent);background:var(--kc-accent-soft);font-weight:600}
+.grid{display:flex;flex-wrap:wrap;gap:22px;padding:14px 20px 40px;max-width:1700px;margin:0 auto}
+figure{margin:0;display:flex;flex-direction:column;gap:6px}
+figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700;color:var(--kc-plum)}
+figcaption small{font-weight:400;color:var(--kc-plum-grey,#5C5458)}
+figcaption a{font-weight:400;font-size:13px;color:var(--kc-accent)}
+iframe{border:1px solid var(--kc-line);background:#fff;display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Preview every step</h1>
+  <p>The real pages with sample answers filled in. Nothing here is saved or emailed. Each frame scrolls.</p>
+  <div class="tools"><button type="button" data-w="390" class="on">Phone</button><button type="button" data-w="820">Tablet</button><button type="button" data-w="1280">Desktop</button><button type="button" id="reload">Reload all</button></div>
+</header>
+<main class="grid" id="grid"></main>
+<script src="preview.js"></script>
+</body>
+</html>

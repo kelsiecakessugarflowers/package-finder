@@ -224,3 +224,8 @@ as leads if Airtable is down. Then they land on `book.html`, the "hold your date
   inquiries go to `thanksUrl` as before. Dates under `minDays` away get a "book a call" button instead of paying.
 - Send it by hand: `https://estimator.kelsiecakes.com/book?name=Jess&date=2027-06-12&pkg=The Thaleia` (every part optional).
 - Wording: copy.json keys starting with `book` and `ready`.
+
+## Preview every step
+`estimator.kelsiecakes.com/preview` shows the estimator and booking page at every step, side by side, with sample answers
+(phone, tablet or desktop width). Each frame is the real page with `?demo=start|cake|package|build|sent|inquire`: nothing is
+saved or emailed in preview mode, and analytics are off. Add or reorder frames in `preview.js`.
