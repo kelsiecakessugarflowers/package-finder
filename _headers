@@ -1,8 +1,8 @@
-# Browser caching for the estimator's files (Cloudflare reads this file; it is not served).
-# Flower photos are named after their Airtable photo, so a new photo always gets a new name: cache them for a year.
+# Browser caching for estimator's files (for Cloudflare).
+# Flower photos named after Airtable photo, so new photo always gets a new name: cache for 1 year.
 /photos/flowers/*
   Cache-Control: public, max-age=31536000, immutable
-# Logos: a day (replacing one with the same name shows up within a day). Other files are re-checked each visit.
+# Logos: 1 day (replacing logo with the same name updates within a day). Other files are re-checked each visit.
 /logo-main.svg
   Cache-Control: public, max-age=86400
 /logo-alt.svg
