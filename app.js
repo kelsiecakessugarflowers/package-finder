@@ -116,7 +116,8 @@ function trimPicks(p) {   // a smaller package: drop the last-added extras
 // "Pairs Well With" (Customer-Facing Flowers): supporting/filler flowers paired with a chosen statement flower
 const recommended = () => new Set(Object.keys(livePicks()).flatMap(id => FL[id]?.role === 'statement' ? FL[id].pairs || [] : []));
 const thumb = f => f.photo ? `<img class="fthumb" src="${esc(f.photo)}" alt="" loading="lazy">` : '';
-const tierTag = f => f.premium ? ` <span class="tag tier">${esc(t('tierPremium'))}</span>` : '';
+// Popular (ticked in Airtable) and Premium tags beside a flower's name
+const tierTag = f => (f.popular ? ` <span class="tag pop">${esc(t('tagPopular'))}</span>` : '') + (f.premium ? ` <span class="tag tier">${esc(t('tierPremium'))}</span>` : '');
 // Build from scratch: most stems we estimate online (bigger designs go to a package or a call)
 const LIM = {perFlower: 10, total: 40};
 const canAdd = id => st.path !== 'build' || ((picks[id] || 0) < LIM.perFlower && stems() < LIM.total);
@@ -140,7 +141,7 @@ function pickerBlock(r, need) {   // r = role, or '' for build from scratch (no 
   </div>`;
 }
 function openFlowerDlg(r) {
-  dlgRole = r; dlgFilter = ''; $('#flowerSearch').value = ''; $('#flowerSearch').placeholder = t('pickSearch'); $('#flowerClose').textContent = t('flowerClose');
+  dlgRole = r; dlgFilter = ''; $('#flowerSearch').value = ''; $('#flowerSearch').placeholder = t('pickSearch'); $('#flowerClose').setAttribute('aria-label', t('flowerClose')); $('#flowerDlgTitle').textContent = t('flowerDlgTitle');
   // Build from scratch can filter by type; a package's "+ Add" only lists that type
   $('#flowerSeg').hidden = !!r;
   $('#flowerSeg').innerHTML = ['', ...ROLES3].map(k => `<button type="button" data-fseg="${k}" class="${k === dlgFilter ? 'on' : ''}">${esc(k ? t('pickRole_' + k) : t('flowerAll'))}</button>`).join('');
@@ -150,7 +151,7 @@ function renderFlowerList() {
   const role = dlgRole || dlgFilter, words = $('#flowerSearch').value.toLowerCase().split(/\s+/).filter(Boolean);
   const rec = recommended(), isRec = f => f.role !== 'statement' && rec.has(f.id);
   const list = (D.flowers || []).filter(f => (!role || f.role === role) && words.every(w => f.name.toLowerCase().includes(w)))
-    .sort((a, b) => isRec(b) - isRec(a));   // recommended pairings first, otherwise the usual order
+    .sort((a, b) => isRec(b) - isRec(a) || !!b.popular - !!a.popular);   // recommended pairings, then popular, otherwise the usual order
   document.querySelectorAll('#flowerSeg button').forEach(b => b.classList.toggle('on', b.dataset.fseg === dlgFilter));
   $('#flowerNote').textContent = (D.flowers || []).some(f => f.photo) ? t('flowerPhotoNote') : '';
   $('#flowerList').innerHTML = list.length ? list.map(f => `<button type="button" class="fi${f.photo ? ' hasthumb' : ''}" data-fid="${f.id}">${thumb(f)}<span>${esc(f.name)}${tierTag(f)}${isRec(f) ? ` <span class="tag rec">${esc(t('tagPairs'))}</span>` : ''}</span><small>${esc(t('pickRole_' + f.role))}${picks[f.id] ? ' · ' + esc(t('pickInDesign', {n: picks[f.id]})) : ''}</small></button>`).join('')
@@ -295,7 +296,8 @@ function render() {
   $('#cakeNotes').innerHTML = shop ? notes.join('') : '';
   // Little notes under the questions; numbers come from the packages so they stay in step with Airtable
   const all = [...D.packages].sort((a, b) => a.price - b.price), cheapestFit = f[0];
-  const hv = {minPrice: all.length ? money(priceFor(all[0])) : '', sizeMinPrice: cheapestFit ? money(priceFor(cheapestFit)) : '',
+  const fromPrice = all.length ? priceFor(all[0]) : 0, lowest = pathsOn && D.buildMinimum ? Math.min(fromPrice || D.buildMinimum, D.buildMinimum) : fromPrice;   // build from scratch can start lower than the smallest package
+  const hv = {minPrice: lowest ? money(lowest) : '', sizeMinPrice: cheapestFit ? money(priceFor(cheapestFit)) : '',
     minWeeks: D.leadTime.minimumWeeks, rushWeeks: D.leadTime.rushWeeks};
   ['Role', 'EventType', 'Date', 'Size', 'Style', 'Budget'].forEach(k => { $('#hint' + k).textContent = t('hint' + k, hv); });
   $('#retainerNote').textContent = t('noteRetainer');

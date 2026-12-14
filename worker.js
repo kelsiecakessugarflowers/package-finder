@@ -80,7 +80,7 @@ function buildTotal(picks, pro) {
   // Design & delivery fee (proposal, packaging, insured shipping), tuned so a package's flower counts come out near its price
   let t = Math.round((flowers * (1 + (C.designDeliveryPercent || 0)) + (C.designDeliveryFlat || 0)) / C.roundTo) * C.roundTo;
   if (pro) t = Math.round(t * (1 - DATA.proDiscount) / DATA.proRoundTo) * DATA.proRoundTo;
-  return Math.max(C.buildMinimum || C.minimumPrice, t);   // the build-from-scratch minimum applies to everyone
+  return Math.max(DATA.buildMinimum || C.buildMinimum || C.minimumPrice, t);   // the build-from-scratch minimum (data.json buildMinimum) applies to everyone
 }
 const picksText = picks => Object.entries(picks).map(([id, n]) => `${n} x ${FLOWER[id].name} (${FLOWER[id].role})`).join('\n');
 const PATHS = {package: 'Select a package', build: 'Build from scratch'};

@@ -89,7 +89,7 @@ for (const r of prods || []) {
 // A flower shows when "Show in Estimator" is ticked and its Price Group is an Active pricing row.
 // Photos are copied into photos/flowers/ (Airtable's own photo links expire after a few hours).
 const CATALOG = 'tblnHukhHXUAQ2On5', C = {name: 'fldqJ4vEXRcTzrY1k', photos: 'fldVk2jhfL2ODZjLp', group: 'fldI4K3BKI4TbCdAJ',
-  show: 'fld8qo9VR1jJw4JFx', sort: 'fldwvprKYHMEzUgqf', pairs: 'fldmEzUMiub6rFMOt'};
+  show: 'fld8qo9VR1jJw4JFx', sort: 'fldwvprKYHMEzUgqf', pairs: 'fldmEzUMiub6rFMOt', popular: 'fldqEnDEt0Sl73ZPe'};
 async function catalogRecords() {
   const out = []; let offset;
   do {
@@ -127,7 +127,7 @@ for (const r of cat || []) {
   const f = r.fields, g = (f[C.group] || [])[0], grp = groups[g], name = String(f[C.name] || '').trim();
   if (!f[C.show] || !grp || !name) continue;
   flowers.push({id: r.id, name, role: grp.role, group: g, ...(grp.tier ? {premium: UP[grp.tier] || 0} : {}),
-    ...(Number.isFinite(f[C.sort]) ? {sort: f[C.sort]} : {}), photo: await photoFor((f[C.photos] || [])[0]), pairs: f[C.pairs] || []});
+    ...(Number.isFinite(f[C.sort]) ? {sort: f[C.sort]} : {}), ...(f[C.popular] ? {popular: true} : {}), photo: await photoFor((f[C.photos] || [])[0]), pairs: f[C.pairs] || []});
 }
 const shown = new Set(flowers.map(x => x.id));
 for (const x of flowers) { x.pairs = x.pairs.filter(id => shown.has(id)); if (!x.pairs.length) delete x.pairs; if (!x.photo) delete x.photo; }

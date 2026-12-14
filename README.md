@@ -209,3 +209,9 @@ Cloudflare > Workers > package-finder > Logs, search `SAVE QUEUED`, `QUEUED SAVE
 ## Speed
 Flower photos are saved as small 240px WebP files by the sync, and browsers keep them for a year (`_headers`).
 A changed photo in Airtable gets a new file name, so the new one always shows.
+
+## Popular flowers and the minimum
+Tick **Popular** on a Customer-Facing Flowers row, then run the sync: the flower gets a "🌟 Popular" tag (copy key `tagPopular`)
+and is listed near the top of the flower picker, after any recommended pairings.
+`buildMinimum` in data.json (now $350) is the lowest a build-from-scratch estimate can be, and the "Custom designs start at" hint
+uses it. The sync doesn't overwrite it.

@@ -855,5 +855,6 @@
  "buildLimits": {
   "perFlower": 10,
   "total": 40
- }
+ },
+ "buildMinimum": 350
 }
