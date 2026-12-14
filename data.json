@@ -225,10 +225,7 @@
    "key": "includeShipping"
   },
   {
-   "key": "includeInstructions",
-   "hideFor": [
-    "baker"
-   ]
+   "key": "includeInstructions"
   },
   {
    "key": "includePriority",

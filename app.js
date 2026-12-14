@@ -364,14 +364,16 @@ function render() {
     // Budget to spare -> recommend premium flowers
     const bmin = budgetMin(), premiumNote = (D.premiumStyles || []).includes(st.style) && bmin !== null && bmin > price && tierDetail.length
       ? `<div class="note premium"><p>${esc(t('notePremiumFlowers', {style: st.style.toLowerCase()}))}</p>${tierDetail.map(x => `<p class="tierline">${esc(x)}</p>`).join('')}</div>` : '';
-    el.innerHTML = (listMode ? `<p class="sub selhead">${esc(t('selectedHeading'))}</p>` : '') + `<div class="est">${img ? `<img class="pkgimg" src="${esc(img)}" alt="${esc(p.name)}">` : ''}<div>
-      <span class="tag ${p === sug ? 'star' : 'sel'}">${esc(t(p === sug ? 'tagRecommended' : 'tagSelected'))}</span>${isPro() ? ` <span class="tag info">${esc(t('tagPro'))}</span>` : ''} ${tags(p)}
+    // Name, subtitle, tags, price, then the package art, then the notes
+    el.innerHTML = (listMode && t('selectedHeading') ? `<p class="sub selhead">${esc(t('selectedHeading'))}</p>` : '') + `<div class="est"><div>
       <p class="pkgname">${esc(p.name)}</p>
       ${st.size ? `<p class="muted" style="margin:2px 0 0">${esc(t('forYour', {cake}))}</p>` : ''}
-      <p class="price">${t('startingAt') ? `<small>${esc(t('startingAt'))}</small>` : ''}${esc(money(price))}</p></div></div>
+      <p class="tagrow"><span class="tag ${p === sug ? 'star' : 'sel'}">${esc(t(p === sug ? 'tagRecommended' : 'tagSelected'))}</span>${isPro() ? ` <span class="tag info">${esc(t('tagPro'))}</span>` : ''} ${tags(p)}</p>
+      <p class="price">${t('startingAt') ? `<small>${esc(t('startingAt'))}</small>` : ''}${esc(money(price))}</p></div>
+      ${img ? `<img class="pkgimg" src="${esc(img)}" alt="${esc(p.name)}">` : ''}</div>
       ${budgetNote}
       ${upg && t('noteUpgrades') ? `<p class="note">${esc(t('noteUpgrades', {amount: money(upg)}))}</p>` : ''}
-      ${guide.length ? `<p class="sub">${esc(t('guideHeading') || t('guideBestFor'))}</p>${guide.map(([k, v]) => `<p class="for"><b>${esc(t(k))}:</b> ${esc(v)}</p>`).join('')}` : ''}
+      ${guide.length ? `${t('guideHeading') ? `<p class="sub">${esc(t('guideHeading'))}</p>` : ''}${guide.map(([k, v]) => `<p class="for"><b>${esc(t(k))}:</b> ${esc(v)}</p>`).join('')}` : ''}
       ${incl.length ? `<p class="sub">${esc(t('includes'))}</p><ul class="inc ticks">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc ticks plus">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
       ${others.length ? `<p class="sub">${esc(t(othersKey, {size: size1}))}</p>` + others.map(o => { const oi = (D.packageImages || {})[o.name];
