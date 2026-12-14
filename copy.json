@@ -306,5 +306,6 @@
  "quickSupporting": "{n} supporting flower{s}",
  "quickFiller": "{n} filler flowers and foliage",
  "resetButton": "Reset answers",
- "resetConfirm": "Clear all your answers and start over?"
+ "resetConfirm": "Clear all your answers and start over?",
+ "nextButton": "Continue to My Custom Design"
 }

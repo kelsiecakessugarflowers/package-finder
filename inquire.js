@@ -52,11 +52,11 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   // One list, no box inside the box: their answers, then the package, flowers, what's included and the estimate
   const q = H.quote || {}, extras = Array.isArray(T.estimateExtras) ? T.estimateExtras : [];
   const rows = (H.rows || []).filter(r => r[1] && !(r[0] === 'sumPackage'));
-  if (q.name) rows.push(['sumPackage', q.name]);
-  if ((q.lines || []).length) rows.push(['sumFlowers', q.lines.join('\n')]);
-  if (q.name && extras.length) rows.push(['sumIncluded', extras.join('\n')]);
-  if (q.price) rows.push(['sumEstimate', money(q.price), '', 'est']);
-  $('#summary').innerHTML = rows.map(([k, v, img, cls]) => `<dt>${esc(t(k).replace(/:\s*$/, ''))}</dt><dd${cls ? ` class="${cls}"` : ''}>${esc(v)}</dd>`).join('');
+  // Selected Package: the name, then its flowers and what's included as a dash list
+  const items = [...(q.lines || []), ...(q.name ? extras : [])].filter(Boolean);
+  if (q.name) rows.push(['sumPackage', esc(q.name) + (items.length ? `<ul class="dash">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''), true]);
+  if (q.price) rows.push(['sumEstimate', esc(money(q.price)), true, 'est']);
+  $('#summary').innerHTML = rows.map(([k, v, html, cls]) => `<dt>${esc(t(k).replace(/:\s*$/, ''))}</dt><dd${cls ? ` class="${cls}"` : ''}>${html === true ? v : esc(v)}</dd>`).join('');
   $('#quoteSum').innerHTML = q.price && t('noteFinal') ? `<p class="qsfinal">${esc(t('noteFinal'))}</p>` : '';
   $('#barPrice').innerHTML = q.price ? `<span class="from">${esc(t('sumEstimate'))}</span>${esc(money(q.price))}<small>${esc(q.name || '')}</small>` : `<small>${esc(q.name || '')}</small>`;
 

@@ -334,7 +334,8 @@ function render() {
   renderQuoteSum(build, listMode ? D.packages.find(x => x.name === lastPkgName) : quick && !st.path ? p : null);
   $('#quickBtn').hidden = !pathsOn || !!st.path || !!leadEmail || !!shop || !p || !t('quickButton'); $('#quickBtn').textContent = t('quickButton');
   $('#resetBtn').hidden = !t('resetButton') || !(st.eventType || st.role || st.date || st.size || st.style !== null || st.budget); $('#resetBtn').textContent = t('resetButton');
-  $('#quickAfter').hidden = !(quick && leadEmail && !st.path); $('#quickAfter').textContent = t('quickAfter');
+  $('#quickAfter').hidden = !(quick && leadEmail && !st.path);
+  $('#nextBtn').hidden = !t('nextButton') || (quick && !st.path) || !(emailMode || direct) || !$('#readyBook').hidden; $('#nextBtn').textContent = t('nextButton');   // second button: straight to the inquiry form $('#quickAfter').textContent = t('quickAfter');
 
   if (build) {
     const n = stems();
