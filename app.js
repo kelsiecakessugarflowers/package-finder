@@ -391,12 +391,31 @@ function render() {
   else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }
   $('#t-cardEstimate').textContent = t(build && t('cardEstimateBuild') ? 'cardEstimateBuild' : listMode && t('cardEstimatePackages') ? 'cardEstimatePackages' : 'cardEstimate');
   if (view === 'details') renderSummary();
-  updateProgress(); setHdr();
+  updateProgress(); setHdr(); saveState();
 }
 // Completion bar under the heade
 // Header height and sticky logo
 const setHdr = () => { const h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px'); };
 addEventListener('resize', setHdr);
+// Answers are kept in this browser tab (sessionStorage) so /inquire survives a reload; nothing leaves the browser
+let stateReady = false;   // don't save over what's stored until the page has read it back
+function saveState() {
+  if (DEMO || !stateReady) return;
+  try { sessionStorage.setItem('pfState', JSON.stringify({st, picks, dateTouched, eventOther: val('eventOther'),
+    lead: Object.fromEntries(['leadFirst', 'leadLast', 'leadEmail', 'leadPhone', 'leadNotes'].map(k => [k, val(k)])), leadEmail, leadToken})); } catch (e) {}
+}
+function restoreState() {
+  let x; try { x = JSON.parse(sessionStorage.getItem('pfState') || 'null'); } catch (e) {}
+  if (!x || !x.st || !x.st.size) return false;
+  Object.assign(st, x.st); Object.assign(picks, x.picks || {}); dateTouched = !!x.dateTouched;
+  $('#eventType').value = st.eventType; renderRoles(); $('#role').value = st.role; $('#date').value = st.date; $('#size').value = st.size; $('#budget').value = st.budget;
+  if (x.eventOther) { $('#eventOther').value = x.eventOther; $('#eventOther').hidden = st.eventType !== 'Other'; }
+  Object.entries(x.lead || {}).forEach(([k, v]) => { if (v) $('#' + k).value = v; });
+  const l = x.lead || {}; if (!val('first')) $('#first').value = l.leadFirst || ''; if (!val('last')) $('#last').value = l.leadLast || '';
+  if (!val('email')) $('#email').value = l.leadEmail || ''; if (!val('phone')) $('#phone').value = l.leadPhone || '';
+  leadToken = x.leadToken || ''; render(); if (st.path === 'build') picksChanged();
+  return true;
+}
 function updateProgress() {
   const box = $('#progress'); if (!box) return;
   box.hidden = !pathsOn;
@@ -479,7 +498,7 @@ document.addEventListener('click', e => {
 });
 
 // Flower picker: search as they type
-document.addEventListener('input', e => { if (e.target.id === 'flowerSearch') renderFlowerList(); if (/^(lead(First|Last|Email)|first|last|email|phone)$/.test(e.target.id)) updateProgress(); });
+document.addEventListener('input', e => { if (e.target.id === 'flowerSearch') renderFlowerList(); if (/^(lead(First|Last|Email)|first|last|email|phone)$/.test(e.target.id)) updateProgress(); if (/^lead/.test(e.target.id)) saveState(); });
 document.addEventListener('change', e => { if (['referral', 'allergen'].includes(e.target.id)) updateProgress(); });
 document.addEventListener('change', e => { if (e.target.id === 'pickLater') { st.later = e.target.checked; track('estimator_change', {field: 'flowers_later', value: st.later ? 'yes' : 'no'}); render(); } });
 
@@ -677,6 +696,7 @@ async function submitInquiry() {
     track('estimator_submit', {package: name, pricing: isPro() ? 'pro' : 'standard', photos: photos.length});
     // Next: the "hold your date" page with the retainer (data.json booking.url).
     const bookUrl = D.booking?.url ? `book.html?${new URLSearchParams({name: req.first, date: st.date, pkg: st.path === 'build' ? '' : name, from: 'inquiry'})}` : '';
+    try { sessionStorage.removeItem('pfState'); stateReady = false; } catch (e3) {}   // sent: a new estimate starts fresh
     if (bookUrl) { location.href = bookUrl; return; }
     if (D.thanksUrl) { try { (framed ? window.top : window).location.href = D.thanksUrl; } catch (e2) { try { window.open(D.thanksUrl, '_top'); } catch (e3) {} } }
     $('main').innerHTML = `<section class="thanks"><h2>${esc(t('thanksHeading'))}</h2><p>${esc(t('thanksText'))}</p><p>${esc(t('thanksSignoff'))}</p></section>`;
@@ -712,7 +732,14 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   if (pathsOn) $('#sendCard').append($('#emailMe'), $('#readyBook'));   // the name + email box comes after the flowers
   const qp = q.get('path'); st.path = !pathsOn ? 'package' : ['package', 'build'].includes(qp) ? qp : (occ || bud || qs || qy) ? 'package' : '';
   render();
-  history.replaceState({view: 'cake'}, '', location.pathname.endsWith('/inquire') ? './' + location.search : location.href); showView('cake');   // a reloaded /inquire starts over (its answers aren't kept) track('estimator_view');
+  // /inquire opens the inquiry form with the answers saved in this browser tab (a reload or the back button keeps them);
+  // with nothing saved, it starts at the estimate with a short note
+  const atInquire = location.pathname.endsWith('/inquire'), saved = !DEMO && restoreState(); stateReady = true;
+  if (atInquire && saved) { history.replaceState({view: 'details'}, '', location.href); showView('details'); if (!leadToken) loadTurnstile('#tsInquiry', tok => { tsToken = tok; }); }
+  else {
+    history.replaceState({view: 'cake'}, '', atInquire ? './' + location.search : location.href); showView('cake');
+    if (atInquire && t('inquireStartFirst')) $('#cakeCard').insertAdjacentHTML('beforebegin', `<p class="note startfirst">${esc(t('inquireStartFirst'))}</p>`);
+  }
   loadTurnstile('#tsLead', tok => { tsLeadToken = tok; });
   if (DEMO) applyDemo(DEMO);
 });

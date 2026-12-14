@@ -39,7 +39,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
       ${canPay ? `<a class="pay alt" href="${esc(D.callUrl)}" target="_blank" rel="noopener">${esc(t('bookCall'))}</a>` : ''}
       <p class="sign">${esc(t('bookSignoff'))}</p>
     </section>
-    <p class="again"><a href="./">${esc(t('bookStartOver'))}</a></p>`;
+    <p class="again"><a href="./" onclick="try{sessionStorage.removeItem('pfState')}catch(e){}">${esc(t('bookStartOver'))}</a></p>`;
   // What happens next: each step fades in as it scrolls into view (not for people who ask for less motion)
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const lis = [...document.querySelectorAll('.steps li')];
