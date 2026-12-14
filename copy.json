@@ -93,7 +93,7 @@
  "labelLeadFirst": "Your First Name",
  "labelLeadLast": "Your Last Name",
  "labelLeadEmail": "Your Email",
- "emailNote": "We’ll send you a copy of this estimate to your email.",
+ "emailNote": "We’ll send you a copy of this estimate to your email:",
  "cardIncluded": "What’s Included",
  "includedExpect": "",
  "includedAlways": "",
@@ -285,5 +285,13 @@
  "bookShopSoon": "Take me to the sugar flowers that ship ASAP!",
  "readyInbox": "Check your inbox for an email from kelsie@kelsiecakes.com with your estimate",
  "leadConsent": "By sending this, you agree to be contacted about this sugar flower design by Kelsie Delisle.",
- "inquireStartFirst": "Let's start with your cake! Answer these questions first, then you'll go on to the inquiry form."
+ "inquireStartFirst": "Let's start with your cake! Answer these questions first, then you'll go on to the inquiry form.",
+ "otherPackagesToggle": "Not quite the right fit? View our other packages",
+ "sumFlowersLater": "Flowers: choosing later",
+ "sumEstimate": "Your estimate:",
+ "estimateExtras": [
+  "Priority shipping",
+  "Customized color palette",
+  "Detailed design layout"
+ ]
 }

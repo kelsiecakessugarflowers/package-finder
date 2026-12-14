@@ -142,9 +142,9 @@ function pickerBlock(r, need) {   // r = role, or '' for build from scratch (no 
   const rows = Object.entries(picks).filter(([id]) => !r || FL[id]?.role === r);
   return `<div class="picker">
     ${r ? `<div class="pickhead"><b>${esc(t('pickRole_' + r))}</b><span class="${have === need ? 'done' : ''}">${esc(t('pickCount', {n: have, need}))}</span></div>` : ''}
-    ${rows.map(([id, n]) => `<div class="fline${FL[id].photo ? ' hasthumb' : ''}">${thumb(FL[id])}<div class="fname">${esc(FL[id].name)}${tierTag(FL[id])}${r ? '' : `<small>${esc(t('pickRole_' + FL[id].role))}</small>`}</div>
+    <div class="fgrid">${rows.map(([id, n]) => `<div class="fline${FL[id].photo ? ' hasthumb' : ''}">${thumb(FL[id])}<div class="fname">${esc(FL[id].name)}${tierTag(FL[id])}${r ? '' : `<small>${esc(t('pickRole_' + FL[id].role))}</small>`}</div>
       <div class="qty"><button type="button" data-q="-1" data-id="${id}" aria-label="${esc(t('pickLess'))}">−</button><b>${n}</b><button type="button" data-q="1" data-id="${id}"${full || (!r && n >= LIM.perFlower) ? ' disabled' : ''} aria-label="${esc(t('pickMore'))}">+</button></div>
-      <button type="button" class="linkbtn" data-unpick="${id}">${esc(t('pickRemove'))}</button></div>`).join('')}
+      <button type="button" class="linkbtn" data-unpick="${id}">${esc(t('pickRemove'))}</button></div>`).join('')}</div>
     ${full ? '' : `<button type="button" class="addflower" data-addrole="${r}">${esc(t(r ? 'addFlowerRole_' + r : 'addFlower'))}</button>`}
     ${!r && (full || rows.some(([, n]) => n >= LIM.perFlower)) ? `<p class="note limitnote">${esc(t('buildLimitNote', LIM))} <a href="${esc(D.callUrl)}" target="_blank" rel="noopener" data-cta="build_limit_call">${esc(t('buildLimitCall'))}</a></p>` : ''}
   </div>`;
@@ -166,17 +166,30 @@ function renderFlowerList() {
   $('#flowerList').innerHTML = list.length ? list.map(f => `<button type="button" class="fi${f.photo ? ' hasthumb' : ''}" data-fid="${f.id}">${thumb(f)}<span>${esc(f.name)}${tierTag(f)}${isRec(f) ? ` <span class="tag rec">${esc(t('tagPairs'))}</span>` : ''}</span>${(() => { const bits = [role ? '' : t('pickRole_' + f.role), picks[f.id] ? t('pickInDesign', {n: picks[f.id]}) : ''].filter(Boolean); return bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''; })()}</button>`).join('')
     : `<p class="muted">${esc(t('pickNoResults'))}</p>`;
 }
+// Your Details: a quick rundown of what they chose, above the name fields
+function renderQuoteSum(build, pkg) {
+  const box = $('#quoteSum'); if (!box) return;
+  if (!pathsOn || (!build && !pkg)) { box.innerHTML = ''; return; }
+  const lines = st.path === 'package' && st.later ? [t('sumFlowersLater')]
+    : Object.entries(livePicks()).sort(([a], [b]) => ROLES3.indexOf(FL[a]?.role) - ROLES3.indexOf(FL[b]?.role)).map(([id, n]) => `${n} ${FL[id]?.name || ''}`);
+  const extras = Array.isArray(T.estimateExtras) ? T.estimateExtras : [];
+  const price = build ? buildTotalNow : priceFor({price: pkg.price + upgradesTotal()});
+  box.innerHTML = `<p class="qsname">${esc(build ? t('buildName') : pkg.name)}</p>
+    <ul>${[...lines, ...extras].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    ${price ? `<p class="qsprice">${esc(t('sumEstimate'))} <b>${esc(priceText(price))}</b></p>` : ''}`;
+}
+const colorNote = () => t('pickColorNote') ? `<p class="note small colornote">${esc(t('pickColorNote'))}</p>` : '';   // below the last flower section
 function renderPicker(p) {
   const card = $('#pickCard'), show = pathsOn && (st.path === 'build' || (st.path === 'package' && !!p));
   card.hidden = !show; if (!show) return;
   if (st.path === 'build') {
     $('#pickHeading').textContent = t('pickHeadingBuild'); $('#pickHint').textContent = t('pickHintBuild');
-    $('#pickBody').innerHTML = pickerBlock('', 0);
+    $('#pickBody').innerHTML = pickerBlock('', 0) + colorNote();
   } else {
     const sl = slotsFor(p);
     $('#pickHeading').textContent = t('pickHeadingPackage'); $('#pickHint').textContent = t(st.later ? 'pickLaterNote' : 'pickHintPackage', {package: p.name});
     $('#pickBody').innerHTML = `<label class="check latercheck"><input type="checkbox" id="pickLater"${st.later ? ' checked' : ''}> ${esc(t('pickLater'))}</label>`
-      + (st.later ? '' : ROLES3.filter(r => sl[r] > 0).map(r => pickerBlock(r, sl[r])).join(''));
+      + (st.later ? '' : ROLES3.filter(r => sl[r] > 0).map(r => pickerBlock(r, sl[r])).join('') + colorNote());
   }
 }
 function picksChanged() {
@@ -317,7 +330,8 @@ function render() {
   $('#emailMe').hidden = !((build ? buildTotalNow > 0 : p) && !shop) && !(emailMode && anyway);
   $('#sendCard').hidden = !pathsOn || $('#emailMe').hidden; if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
   if (!$('#submitBtn').disabled) $('#submitBtn').textContent = t('barSend');   // a submit button at the end of the form too
-  if (!$('#allPk1') && t('seeAllPackages')) $('#hintBudget').insertAdjacentHTML('afterend', `<a href="#" class="allpk" id="allPk1" data-act="packages"><svg class="allpkicon" viewBox="0 0 30 20" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="11" y="0" width="8" height="8"/><rect x="22" y="0" width="8" height="8"/><rect x="0" y="12" width="8" height="8"/><rect x="11" y="12" width="8" height="8"/><rect x="22" y="12" width="8" height="8"/></svg><span><b>${esc(t('seeAllPackages'))}</b>${t('seeAllPackagesSub') ? `<small>${esc(t('seeAllPackagesSub'))}</small>` : ''}</span><span class="allpkgo" aria-hidden="true">›</span></a>`);
+  $('#allPkTop').hidden = !t('seeAllPackages'); $('#allPkTop').textContent = t('seeAllPackages');
+  renderQuoteSum(build, listMode ? D.packages.find(x => x.name === lastPkgName) : null);
 
   if (build) {
     const n = stems();
@@ -354,19 +368,20 @@ function render() {
     // Budget to spare -> recommend premium flowers
     const bmin = budgetMin(), premiumNote = (D.premiumStyles || []).includes(st.style) && bmin !== null && bmin > price && tierDetail.length
       ? `<div class="note premium"><p>${esc(t('notePremiumFlowers', {style: st.style.toLowerCase()}))}</p>${tierDetail.map(x => `<p class="tierline">${esc(x)}</p>`).join('')}</div>` : '';
-    el.innerHTML = (listMode ? pkgList + `<p class="sub selhead">${esc(t('selectedHeading'))}</p>` : '') + `<div class="est">${img ? `<img class="pkgimg" src="${esc(img)}" alt="${esc(p.name)}">` : ''}<div>
+    el.innerHTML = (listMode ? `<p class="sub selhead">${esc(t('selectedHeading'))}</p>` : '') + `<div class="est">${img ? `<img class="pkgimg" src="${esc(img)}" alt="${esc(p.name)}">` : ''}<div>
       <span class="tag ${p === sug ? 'star' : 'sel'}">${esc(t(p === sug ? 'tagRecommended' : 'tagSelected'))}</span>${isPro() ? ` <span class="tag info">${esc(t('tagPro'))}</span>` : ''} ${tags(p)}
       <p class="pkgname">${esc(p.name)}</p>
       ${st.size ? `<p class="muted" style="margin:2px 0 0">${esc(t('forYour', {cake}))}</p>` : ''}
       <p class="price">${esc(priceText(price))}</p></div></div>
       ${budgetNote}
       ${upg && t('noteUpgrades') ? `<p class="note">${esc(t('noteUpgrades', {amount: money(upg)}))}</p>` : ''}
-      ${guide.length ? `${acc('guide', t('guideHeading') || t('guideBestFor'))}<dl class="guide">${guide.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>` : ''}
-      ${incl.length ? `${acc('incl', t('includes'))}<ul class="inc">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
-      ${adds.length ? `${acc('adds', t('addonsHeading'))}<ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul></details>` : ''}
+      ${guide.length ? `<p class="sub">${esc(t('guideHeading') || t('guideBestFor'))}</p><dl class="guide">${guide.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+      ${incl.length ? `<p class="sub">${esc(t('includes'))}</p><ul class="inc">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
       ${others.length ? `<p class="sub">${esc(t(othersKey, {size: size1}))}</p>` + others.map(o => { const oi = (D.packageImages || {})[o.name];
         return `<button type="button" class="pkg" data-pkg="${esc(o.name)}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${o === sug ? ` <span class="tag star">${esc(t('tagRecommended'))}</span>` : ''}${o.tags?.length ? ' ' + tags(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${priceStack(priceFor(o))}</span></button>`; }).join('') : ''}
-      ${!listMode && t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages"><svg class="allpkicon" viewBox="0 0 30 20" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="11" y="0" width="8" height="8"/><rect x="22" y="0" width="8" height="8"/><rect x="0" y="12" width="8" height="8"/><rect x="11" y="12" width="8" height="8"/><rect x="22" y="12" width="8" height="8"/></svg><span><b>${esc(t('seeAllPackages'))}</b>${t('seeAllPackagesSub') ? `<small>${esc(t('seeAllPackagesSub'))}</small>` : ''}</span><span class="allpkgo" aria-hidden="true">›</span></a>` : ''}
+      ${!listMode && t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages">${esc(t('seeAllPackages'))}</a>` : ''}
+      ${listMode ? `${acc('morepk', t('otherPackagesToggle') || t('seeAllPackages'))}${pkgList}</details>` : ''}
       ${notes.join('')}
       ${premiumNote}
       ${direct ? '' : `<p class="note">${esc(t('noteRetainer'))}</p>`}
