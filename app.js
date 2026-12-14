@@ -659,6 +659,8 @@ async function submitLead(email, first, last) {
   render();   // the Fillout link picks up their email
 }
 function goDetails() {
+  // Whatever they typed in the "Email me this estimate" box carries over, sent or not (never over something typed here)
+  [['leadFirst', 'first'], ['leadLast', 'last'], ['leadEmail', 'email'], ['leadPhone', 'phone'], ['leadNotes', 'vision']].forEach(([from, to]) => { if (!val(to) && val(from)) $('#' + to).value = val(from); });
   go('details');
   if ((direct || emailMode) && !leadToken) loadTurnstile('#tsInquiry', tok => { tsToken = tok; });
   track('estimator_details_view');
