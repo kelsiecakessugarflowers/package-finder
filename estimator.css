@@ -259,3 +259,6 @@ ul.ticks.plus li::before{content:"+";background:none;color:var(--muted);font-wei
 ul.ticks .tierline{display:block}
 .est .tagrow{margin:8px 0 0}
 .est .tagrow:empty{display:none}
+.resetrow{text-align:center;margin:18px 0 0}
+.resetbtn{border:none;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:14px;padding:8px;cursor:pointer}
+.resetbtn:hover{color:var(--ink)}

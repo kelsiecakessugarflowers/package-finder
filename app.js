@@ -173,8 +173,13 @@ function renderQuoteSum(build, pkg) {
     : Object.entries(livePicks()).sort(([a], [b]) => ROLES3.indexOf(FL[a]?.role) - ROLES3.indexOf(FL[b]?.role)).map(([id, n]) => `${n} ${FL[id]?.name || ''}`);
   const extras = Array.isArray(T.estimateExtras) ? T.estimateExtras : [];
   const price = build ? buildTotalNow : priceFor({price: pkg.price + upgradesTotal()});
-  box.innerHTML = `<p class="qsname">${esc(build ? t('buildName') : pkg.name)}</p>
-    <ul>${[...lines, ...extras].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  // Quick estimate (from the start cards, before any flowers): a rough number, so it says what it's based on
+  const isQuick = quick && !st.path && !build;
+  const part = (key, x) => { const c = count(x); return c ? t(key, c) : String(x || '').trim(); };   // "2-3 statement flowers"; words like "a touch of greenery" stay as written
+  const name = isQuick ? t('quickPackageLabel', {package: pkg.name}) || pkg.name : build ? t('buildName') : pkg.name;
+  const top = isQuick ? [t('quickFit'), t('quickIncludes', {statement: part('quickStatement', pkg.statement), supporting: part('quickSupporting', pkg.supporting), filler: part('quickFiller', pkg.greenery)})] : lines;
+  box.innerHTML = `<p class="qsname">${esc(name)}</p>
+    <ul>${[...top, ...extras].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     ${price ? `<p class="qsprice">${esc(t('sumEstimate'))} <b>${esc(money(price))}</b></p>` : ''}
     ${t('noteFinal') ? `<p class="qsfinal">${esc(t('noteFinal'))}</p>` : ''}`;
 }
@@ -328,6 +333,7 @@ function render() {
   $('#allPkTop').hidden = !t('seeAllPackages'); $('#allPkTop').textContent = t('seeAllPackages');
   renderQuoteSum(build, listMode ? D.packages.find(x => x.name === lastPkgName) : quick && !st.path ? p : null);
   $('#quickBtn').hidden = !pathsOn || !!st.path || !!leadEmail || !!shop || !p || !t('quickButton'); $('#quickBtn').textContent = t('quickButton');
+  $('#resetBtn').hidden = !t('resetButton') || !(st.eventType || st.role || st.date || st.size || st.style !== null || st.budget); $('#resetBtn').textContent = t('resetButton');
   $('#quickAfter').hidden = !(quick && leadEmail && !st.path); $('#quickAfter').textContent = t('quickAfter');
 
   if (build) {
@@ -499,6 +505,10 @@ document.addEventListener('click', e => {
   if (emailMode && ['email', 'inquiry_anyway'].includes(action)) { e.preventDefault(); if (action === 'inquiry_anyway') { anyway = true; render(); openEmailBox(); } else guideToNext(); }
   else if (['next', 'inquiry_anyway'].includes(action)) { e.preventDefault(); goNext(); }
   if (e.target.closest('[data-act=emailme]')) emailMe();
+  if (e.target.id === 'resetBtn' && (!t('resetConfirm') || confirm(t('resetConfirm')))) {   // clears this tab's answers; anything already sent stays in Airtable
+    track('estimator_reset'); try { sessionStorage.removeItem('pfState'); sessionStorage.removeItem('pfInquiry'); } catch (e) {}
+    location.href = location.pathname; return;
+  }
   if (e.target.id === 'quickBtn') {   // the email box opens right under the start cards
     quick = true; $('#quickSlot').append($('#emailMe')); render(); openEmailBox(); track('estimator_quick_email');
   }

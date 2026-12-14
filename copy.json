@@ -298,5 +298,13 @@
  "quickAfter": "Want to choose your flowers too? Choose a package or a la carte.",
  "leadSaved": "Your estimate is saved!",
  "sumFlowers": "Your Flowers",
- "sumIncluded": "Also Included"
+ "sumIncluded": "Also Included",
+ "quickPackageLabel": "Recommended Package: {package}",
+ "quickFit": "The ideal package for your cake size and budget",
+ "quickIncludes": "Includes {statement}, {supporting}, and {filler}",
+ "quickStatement": "{n} statement flower{s}",
+ "quickSupporting": "{n} supporting flower{s}",
+ "quickFiller": "{n} filler flowers and foliage",
+ "resetButton": "Reset answers",
+ "resetConfirm": "Clear all your answers and start over?"
 }
