@@ -308,7 +308,7 @@ function render() {
   $('#emailMe').hidden = !((build ? buildTotalNow > 0 : p) && !shop) && !(emailMode && anyway);
   $('#sendCard').hidden = !pathsOn || $('#emailMe').hidden; if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
   if (!$('#submitBtn').disabled) $('#submitBtn').textContent = t('barSend');   // a submit button at the end of the form too
-  if (!$('#allPk1') && t('seeAllPackages')) $('#hintBudget').insertAdjacentHTML('afterend', `<a href="#" class="allpk" id="allPk1" data-act="packages">${esc(t('seeAllPackages'))}</a>`);
+  if (!$('#allPk1') && t('seeAllPackages')) $('#hintBudget').insertAdjacentHTML('afterend', `<a href="#" class="allpk" id="allPk1" data-act="packages"><svg class="allpkicon" viewBox="0 0 30 20" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="11" y="0" width="8" height="8"/><rect x="22" y="0" width="8" height="8"/><rect x="0" y="12" width="8" height="8"/><rect x="11" y="12" width="8" height="8"/><rect x="22" y="12" width="8" height="8"/></svg><span><b>${esc(t('seeAllPackages'))}</b>${t('seeAllPackagesSub') ? `<small>${esc(t('seeAllPackagesSub'))}</small>` : ''}</span><span class="allpkgo" aria-hidden="true">›</span></a>`);
 
   if (build) {
     const n = stems();
@@ -356,7 +356,7 @@ function render() {
       ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
       ${others.length ? `<p class="sub">${esc(t(othersKey, {size: size1}))}</p>` + others.map(o => { const oi = (D.packageImages || {})[o.name];
         return `<button type="button" class="pkg" data-pkg="${esc(o.name)}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${o === sug ? ` <span class="tag star">${esc(t('tagRecommended'))}</span>` : ''}${o.tags?.length ? ' ' + tags(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(priceFor(o)))}</span></button>`; }).join('') : ''}
-      ${!listMode && t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages">${esc(t('seeAllPackages'))}</a>` : ''}
+      ${!listMode && t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages"><svg class="allpkicon" viewBox="0 0 30 20" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="11" y="0" width="8" height="8"/><rect x="22" y="0" width="8" height="8"/><rect x="0" y="12" width="8" height="8"/><rect x="11" y="12" width="8" height="8"/><rect x="22" y="12" width="8" height="8"/></svg><span><b>${esc(t('seeAllPackages'))}</b>${t('seeAllPackagesSub') ? `<small>${esc(t('seeAllPackagesSub'))}</small>` : ''}</span><span class="allpkgo" aria-hidden="true">›</span></a>` : ''}
       ${notes.join('')}
       ${premiumNote}
       ${direct ? '' : `<p class="note">${esc(t('noteRetainer'))}</p>`}
