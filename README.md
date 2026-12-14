@@ -215,3 +215,12 @@ Tick **Popular** on a Customer-Facing Flowers row, then run the sync: the flower
 and is listed near the top of the flower picker, after any recommended pairings.
 `buildMinimum` in data.json (now $350) is the lowest a build-from-scratch estimate can be, and the "Custom designs start at" hint
 uses it. The sync doesn't overwrite it.
+
+## Inquiry form and booking
+After someone emails themselves the estimate, a "Ready to book?" step opens the full inquiry form (prefilled with their
+name, email and phone). It creates the Projects record, the Drive folder and links their lead, with the same retry queue
+as leads if Airtable is down. Then they land on `book.html`, the "hold your date" page with the retainer button.
+- Settings: data.json `booking` (`url` = Dubsado public proposal link, `retainer`, `minDays`). With no `url`, finished
+  inquiries go to `thanksUrl` as before. Dates under `minDays` away get a "book a call" button instead of paying.
+- Send it by hand: `https://estimator.kelsiecakes.com/book?name=Jess&date=2027-06-12&pkg=The Thaleia` (every part optional).
+- Wording: copy.json keys starting with `book` and `ready`.

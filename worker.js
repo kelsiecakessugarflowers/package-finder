@@ -108,12 +108,13 @@ async function airtableSave(env, path, method, body) {
   }
   return {ok: false, status, detail: String(detail).slice(0, 500)};
 }
-async function saveOrQueue(env, kind, path, method, body) {
+async function saveOrQueue(env, kind, path, method, body, extra = {}) {
   const r = await airtableSave(env, path, method, body);
   if (r.ok) return r;
+  r.key = `save:${Date.now()}:${crypto.randomUUID().slice(0, 8)}`;
+  r.job = {kind, path, method, body, ...extra, queuedAt: new Date().toISOString(), error: `${r.status} ${r.detail}`};
   try {
-    await env.SAVE_QUEUE.put(`save:${Date.now()}:${crypto.randomUUID().slice(0, 8)}`,
-      JSON.stringify({kind, path, method, body, queuedAt: new Date().toISOString(), error: `${r.status} ${r.detail}`}));
+    await env.SAVE_QUEUE.put(r.key, JSON.stringify(r.job));
     console.error('SAVE QUEUED', kind, r.status, r.detail); r.queued = true;
   } catch (e) { console.error('SAVE NOT QUEUED', kind, r.status, r.detail, String(e), JSON.stringify(body)); }
   return r;
@@ -124,7 +125,11 @@ async function retryQueued(env) {
   for (const {name} of keys) {
     const job = await env.SAVE_QUEUE.get(name, 'json'); if (!job) continue;
     const r = await airtableSave(env, job.path, job.method, job.body);
-    if (r.ok) { await env.SAVE_QUEUE.delete(name); console.log('QUEUED SAVE WENT THROUGH', job.kind, 'from', job.queuedAt); }
+    if (r.ok) {
+      await env.SAVE_QUEUE.delete(name); console.log('QUEUED SAVE WENT THROUGH', job.kind, 'from', job.queuedAt);
+      // An inquiry that waited: now link it to their estimate lead, as a normal inquiry does
+      if (job.leadId && env.LEADS_TABLE) await airtableSave(env, `${env.LEADS_TABLE}/${job.leadId}`, 'PATCH', {fields: {[L.sent]: true, [L.project]: [r.data.records[0].id]}});
+    }
     else console.error('QUEUED SAVE STILL FAILING', job.kind, 'from', job.queuedAt, r.status, r.detail);
   }
 }
@@ -295,12 +300,19 @@ async function inquiry(request, env, ctx) {
     [F.eventType]: d.eventType || undefined, [F.bizLink]: d.bizLink || undefined, [F.bizLocation]: bizLocation || undefined, [F.resale]: d.resale || undefined, [F.origin]: 'Price Estimator', [F.submissionId]: submissionId,
   };
   const base = env.AIRTABLE_BASE, table = env.PROJECTS_TABLE;
-  const created = await fetch(`https://api.airtable.com/v0/${base}/${table}`, {
-    method: 'POST', headers: {Authorization: `Bearer ${env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json'},
-    body: JSON.stringify({records: [{fields}], typecast: true}),   // typecast adds new select options (e.g. "Price Estimator") if missing
-  });
-  if (!created.ok) { console.error('airtable create', created.status, await created.text()); return json({ok: false, error: 'save failed'}, 502); }
-  const recordId = (await created.json()).records[0].id;
+  // typecast adds new select options (e.g. "Price Estimator") if missing. If Airtable is down, the record waits in the
+  // retry queue; the Drive folder (with their photos) is still made now and its link is added to the waiting record.
+  const created = await saveOrQueue(env, 'inquiry', table, 'POST', {records: [{fields}], typecast: true}, {leadId: leadId || ''});
+  if (!created.ok && !created.queued) return json({ok: false, error: 'save failed'}, 502);
+  if (!created.ok) {
+    ctx.waitUntil((async () => {
+      const drive = await driveFolder(env, d, dateLong, summary, rf ? [...photos, rf] : photos);
+      if (drive) { created.job.body.records[0].fields[F.drive] = drive.folderUrl; if (photos.length) created.job.body.records[0].fields[F.filesSent] = true;
+        await env.SAVE_QUEUE.put(created.key, JSON.stringify(created.job)); }
+    })().catch(e => console.error('background', e && e.stack || e)));
+    return json({ok: true});
+  }
+  const recordId = created.data.records[0].id;
 
   // 3. Everything slow happens after the visitor sees the thank-you page:
   //    Drive folder (photos + summary doc), then the Drive link and photos on the Airtable record.
@@ -314,16 +326,7 @@ async function inquiry(request, env, ctx) {
       if (!u.ok) console.error('airtable lead link', u.status, await u.text());
     }
     // Google Drive folder (a failure here never loses the lead; it's already in Airtable)
-    let drive = null;
-    if (env.DRIVE_SCRIPT_URL) {
-      drive = await fetch(env.DRIVE_SCRIPT_URL, {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, redirect: 'follow',
-        body: JSON.stringify({key: env.DRIVE_SCRIPT_KEY, parentId: env.LEADS_FOLDER_ID,
-          folderName: `${d.first} ${d.last} | ${dateLong} | Sugar Flowers`,
-          docTitle: `Inquiry - ${d.first} ${d.last} - ${dateLong}`, summary, photos: rf ? [...photos, rf] : photos}),
-      }).then(r => r.json()).catch(e => ({ok: false, error: String(e)}));
-      if (!drive.ok) { console.error('drive failed', drive.error); drive = null; }
-    }
+    const drive = await driveFolder(env, d, dateLong, summary, rf ? [...photos, rf] : photos);
 
     if (drive) {
       const u = await fetch(`https://api.airtable.com/v0/${base}/${table}/${recordId}`, {
@@ -348,6 +351,19 @@ async function inquiry(request, env, ctx) {
     }
   })().catch(e => console.error('background', e && e.stack || e)));
   return json({ok: true});
+}
+
+// Google Drive folder with the photos and a summary doc (via the Apps Script bridge); null if it fails
+async function driveFolder(env, d, dateLong, summary, files) {
+  if (!env.DRIVE_SCRIPT_URL) return null;
+  const drive = await fetch(env.DRIVE_SCRIPT_URL, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, redirect: 'follow',
+    body: JSON.stringify({key: env.DRIVE_SCRIPT_KEY, parentId: env.LEADS_FOLDER_ID,
+      folderName: `${d.first} ${d.last} | ${dateLong} | Sugar Flowers`,
+      docTitle: `Inquiry - ${d.first} ${d.last} - ${dateLong}`, summary, photos: files}),
+  }).then(r => r.json()).catch(e => ({ok: false, error: String(e)}));
+  if (!drive.ok) { console.error('drive failed', drive.error); return null; }
+  return drive;
 }
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});

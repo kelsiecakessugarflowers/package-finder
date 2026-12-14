@@ -175,6 +175,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 #sendCard .emailme{margin-top:0;border-top:none;padding-top:0}
 .emailmebtn{width:100%;margin-top:12px;background:var(--accent);border-color:var(--accent);color:var(--kc-white);font-weight:600}
 .emailmebtn:disabled{opacity:.6}
+/* Step 2 after the estimate is emailed: the full inquiry form */
+.readybook{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.readybook p{margin:0 0 6px}
+.readybook .rbhead{font-family:var(--kc-font-heading);font-size:20px;color:var(--ink)}
+.readybook .emailmebtn{background:var(--ink);border-color:var(--ink)}
 #leadNotes{min-height:64px;height:64px}
 .fthumb{width:44px;height:56px;object-fit:cover;border:1px solid var(--line);background:var(--soft);flex:0 0 auto}
 .fi.hasthumb{display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center}
@@ -287,6 +292,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 
   <!-- Two ways in: the name + email box moves here (after the flowers) -->
   <section id="sendCard" hidden><h2 id="t-cardSend"></h2></section>
+  <div id="readyBook" class="readybook" hidden><p class="rbhead" id="t-readyHeading"></p><p id="t-readyText"></p><button type="button" class="emailmebtn" data-cta="next" id="t-readyButton"></button></div>
   <section id="included">
     <h2 id="t-cardIncluded"></h2>
     <div id="includedBody"></div>

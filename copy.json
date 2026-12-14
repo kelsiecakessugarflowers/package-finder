@@ -203,5 +203,22 @@
  "tagPopular": "🌟 Popular",
  "flowerDlgTitle": "Add a flower",
  "cardSend": "Your Details",
- "progressLabel": "{n}% complete"
+ "progressLabel": "{n}% complete",
+ "readyHeading": "Ready to book?",
+ "readyText": "Tell me a little more about your cake, your colors and your vision so I can start on your design proposal.",
+ "readyButton": "Tell me about your cake",
+ "bookThanks": "Thank you! Your inquiry is on its way to me.",
+ "bookHeading": "Let's hold your date",
+ "bookHello": "Hi {name}!",
+ "bookText": "I'd love to make the sugar flowers for your cake. Your {retainer} retainer saves your date on my calendar and goes toward your final invoice. Then I'll follow up personally with your design proposal and final quote.",
+ "bookTooSoon": "Your date is coming up soon, so let's chat first to make sure I can fit you in.",
+ "bookDateLabel": "Your date",
+ "bookPackageLabel": "Your package",
+ "bookRetainerLabel": "Retainer",
+ "bookButton": "Pay the {retainer} retainer",
+ "bookAgree": "By paying now you agree to my {terms}.",
+ "bookTermsLink": "terms and conditions",
+ "bookNotYet": "Not ready yet? That's okay. I'll be in touch with your design proposal, and you can come back to this page anytime.",
+ "bookCall": "Book a call with Kelsie",
+ "bookSignoff": "xo, Kelsie"
 }

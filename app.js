@@ -371,10 +371,10 @@ function render() {
     if (shop) { cta.textContent = t('barShop'); cta.href = D.shopUrl; cta.dataset.cta = 'shop'; cta.target = '_blank'; cta.rel = 'noopener'; }
     else if (build ? !buildTotalNow : !p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
     else if (direct) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = 'next'; }   // to the inquiry page
-    else if (emailMode) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = 'email'; }   // to the name + email box
+    else if (emailMode) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = leadEmail ? 'next' : 'email'; }   // the name + email box, then (once sent) the inquiry form
     else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }  // Fillout
   } else if (!p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
-  else if (direct) { cta.textContent = t('barSend'); cta.href = '#'; cta.dataset.cta = 'send'; }
+  else if (direct || emailMode) { cta.textContent = t('barSend'); cta.href = '#'; cta.dataset.cta = 'send'; }
   else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }
   $('#t-cardEstimate').textContent = t(build && t('cardEstimateBuild') ? 'cardEstimateBuild' : listMode && t('cardEstimatePackages') ? 'cardEstimatePackages' : 'cardEstimate');
   if (view === 'details') renderSummary();
@@ -515,7 +515,7 @@ const resetTurnstile = sel => { if (window.turnstile?.reset && tsWidgets[sel]) w
 function showView(v) {
   view = v; $('#proFields').hidden = !isPro();
   $('#viewEstimate').hidden = v !== 'cake'; $('#viewDetails').hidden = v !== 'details';
-  $('#details').hidden = !direct;   // Fillout mode: the bar button opens the Fillout form instead
+  $('#details').hidden = !(direct || emailMode);   // Fillout mode: the bar button opens the Fillout form instead
   render(); window.scrollTo(0, 0);
 }
 function go(v) { history.pushState({view: v}, ''); showView(v); }
@@ -585,12 +585,13 @@ async function submitLead(email, first, last) {
   if (!val('phone') && val('leadPhone')) $('#phone').value = val('leadPhone');
   btn.textContent = t('emailMeButton'); btn.disabled = true;   // one copy per visit
   $('#leadOk').textContent = t('emailMeDone'); $('#leadOk').hidden = false;
+  if (emailMode) $('#readyBook').hidden = false;   // step 2 (optional): the full inquiry form
   track('estimator_lead');
   render();   // the Fillout link picks up their email
 }
 function goDetails() {
   go('details');
-  if (direct && !leadToken) loadTurnstile('#tsInquiry', tok => { tsToken = tok; });
+  if ((direct || emailMode) && !leadToken) loadTurnstile('#tsInquiry', tok => { tsToken = tok; });
   track('estimator_details_view');
 }
 // Opening or tapping the date field counts as confirming it, so a real date that matches the suggested Saturday still works
@@ -638,7 +639,10 @@ async function submitInquiry() {
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.ok) throw new Error(out.error || res.status);
     track('estimator_submit', {package: name, pricing: isPro() ? 'pro' : 'standard', photos: photos.length});
-    // Your thank-you page on kelsiecakes.com (data.json "thanksUrl"); the built-in message shows if it can't open
+    // Next: the "hold your date" page with the retainer (data.json booking.url). Without it, your thank-you page on
+    // kelsiecakes.com (data.json "thanksUrl"); the built-in message shows if neither can open
+    const bookUrl = D.booking?.url ? `book.html?${new URLSearchParams({name: req.first, date: st.date, pkg: st.path === 'build' ? '' : name, from: 'inquiry'})}` : '';
+    if (bookUrl) { location.href = bookUrl; return; }
     if (D.thanksUrl) { try { (framed ? window.top : window).location.href = D.thanksUrl; } catch (e2) { try { window.open(D.thanksUrl, '_top'); } catch (e3) {} } }
     $('main').innerHTML = `<section class="thanks"><h2>${esc(t('thanksHeading'))}</h2><p>${esc(t('thanksText'))}</p><p>${esc(t('thanksSignoff'))}</p></section>`;
     document.querySelector('.bar').remove(); document.body.style.paddingBottom = '0'; window.scrollTo(0, 0);
@@ -671,7 +675,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   // ?path=package|build skips the first choice; links that already carry answers (the quiz) start on packages
   // The two ways in (data.json estimatorPaths, or ?paths=1 to preview); off = packages only, as before
   pathsOn = !!D.estimatorPaths || q.get('paths') === '1';
-  if (pathsOn) $('#sendCard').append($('#emailMe'));   // the name + email box comes after the flowers
+  if (pathsOn) $('#sendCard').append($('#emailMe'), $('#readyBook'));   // the name + email box comes after the flowers
   const qp = q.get('path'); st.path = !pathsOn ? 'package' : ['package', 'build'].includes(qp) ? qp : (occ || bud || qs || qy) ? 'package' : '';
   render();
   history.replaceState({view: 'cake'}, ''); showView('cake'); track('estimator_view');
