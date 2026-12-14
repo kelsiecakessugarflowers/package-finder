@@ -340,6 +340,7 @@
    "name": "Anthurium Lily",
    "role": "supporting",
    "group": "recB2F1zGJqYUjluk",
+   "popular": true,
    "photo": "photos/flowers/attWOOuyNkJPJgpf8.webp"
   },
   {
@@ -347,6 +348,7 @@
    "name": "Baby's Breath",
    "role": "filler",
    "group": "recQAxv9pg2DqFWdk",
+   "photo": "photos/flowers/attJbdsP1JkVG1SR6.webp",
    "pairs": [
     "recwqbQeLdCXnscvI"
    ]
@@ -355,7 +357,8 @@
    "id": "recU8SarjuSAH091F",
    "name": "Berry",
    "role": "filler",
-   "group": "rec0BEeOWsWRD297B"
+   "group": "rec0BEeOWsWRD297B",
+   "photo": "photos/flowers/att1Gnxf3cYJ6AFLz.webp"
   },
   {
    "id": "recDkTShq43FfrNU0",
@@ -369,7 +372,8 @@
    "name": "Bougainvillea",
    "role": "statement",
    "group": "recsgOBkcAxfUWKAu",
-   "premium": 25
+   "premium": 25,
+   "photo": "photos/flowers/attOKb5QDJveZaku5.webp"
   },
   {
    "id": "reckOCPGGPxTxw0BO",
@@ -390,92 +394,109 @@
    "id": "recXW1VaqSLApglfA",
    "name": "Carnation",
    "role": "supporting",
-   "group": "recCyzBgj3sCNyjtY"
+   "group": "recCyzBgj3sCNyjtY",
+   "photo": "photos/flowers/attdMkFVyztRrJEfm.webp"
   },
   {
    "id": "recPnDQ6QcvokADJe",
    "name": "Clematis",
    "role": "supporting",
-   "group": "recnLSRJt7OzeW2lk"
+   "group": "recnLSRJt7OzeW2lk",
+   "photo": "photos/flowers/attMIMmmDrveUdrZj.webp"
   },
   {
    "id": "recewsf9vvVZFvyu5",
    "name": "Cosmos",
    "role": "statement",
    "group": "recI8V5wGRQxUExWF",
+   "popular": true,
    "photo": "photos/flowers/attCiQK36mrCceOtH.webp"
   },
   {
    "id": "recmMDlFbbUqyS2zj",
    "name": "Cosmos - small",
    "role": "supporting",
-   "group": "recBBspY4MFTub0X4"
+   "group": "recBBspY4MFTub0X4",
+   "popular": true,
+   "photo": "photos/flowers/attmkLcBU4IRqmJZH.webp"
   },
   {
    "id": "recZXrmjK40GEgVks",
    "name": "Daffodil",
    "role": "supporting",
-   "group": "recEJ0KuPEOJsgpqX"
+   "group": "recEJ0KuPEOJsgpqX",
+   "photo": "photos/flowers/attjxcB68qSWvAjqN.webp"
   },
   {
    "id": "recD4mlbEDeWe6ONY",
    "name": "Dahlia - bud",
    "role": "filler",
-   "group": "recUVtty47J6FuM9B"
+   "group": "recUVtty47J6FuM9B",
+   "photo": "photos/flowers/attClGTnGobE2bZLE.webp"
   },
   {
    "id": "recC3LM7U4D8onlkY",
    "name": "Dahlia - large",
    "role": "statement",
    "group": "recQeMKt1VRKaRqBj",
-   "premium": 25
+   "premium": 25,
+   "popular": true,
+   "photo": "photos/flowers/attnpgodUkYGIurAv.webp"
   },
   {
    "id": "recEaypWCvVlafkCX",
    "name": "Dahlia - medium",
    "role": "statement",
    "group": "recHncdyv82wdO1A8",
-   "premium": 25
+   "premium": 25,
+   "photo": "photos/flowers/att0SztJg3BRJpBL7.webp"
   },
   {
    "id": "recpYeT04THmNOOfi",
    "name": "Dahlia - small",
    "role": "supporting",
-   "group": "rech3xBpOZFmh8OI3"
+   "group": "rech3xBpOZFmh8OI3",
+   "photo": "photos/flowers/att6LXF4YlJN8tw2v.webp"
   },
   {
    "id": "rec2QgwLZFcps7GBQ",
    "name": "Daisy",
    "role": "supporting",
-   "group": "recuHZCTeQrWt8wFT"
+   "group": "recuHZCTeQrWt8wFT",
+   "photo": "photos/flowers/att7a7We2WIcmabYt.webp"
   },
   {
    "id": "recQAVO3fT00TozOa",
    "name": "Daisy - Extra Small",
    "role": "filler",
-   "group": "recZ0rX3m9bH6gyPY"
+   "group": "recZ0rX3m9bH6gyPY",
+   "photo": "photos/flowers/attnalE2ZueH6jN3e.webp"
   },
   {
    "id": "recYorxz6G5qIGeRK",
    "name": "Delphinium",
    "role": "statement",
    "group": "recuvxHinhI0XlRQh",
+   "premium": 50,
+   "photo": "photos/flowers/att2Z88IptjGJRNkF.webp",
    "pairs": [
     "recwx7SkMYxk0CkJZ"
-   ],
-   "premium": 50
+   ]
   },
   {
    "id": "rec1VTE98M2q6zcYy",
    "name": "Delphinium - Small",
    "role": "supporting",
-   "group": "rec8WjNFS88ZjG7ka"
+   "group": "rec8WjNFS88ZjG7ka",
+   "popular": true,
+   "photo": "photos/flowers/attkdWv9VkJgdU6Tb.webp"
   },
   {
    "id": "recXhXTgRfqo0i0eQ",
    "name": "Dogwood Flower",
    "role": "filler",
-   "group": "recDaOkeVV2bw1Czf"
+   "group": "recDaOkeVV2bw1Czf",
+   "photo": "photos/flowers/attaa6i8OhjqvKCNg.webp"
   },
   {
    "id": "recvth3yKIP4JSyyJ",
@@ -500,20 +521,24 @@
    "id": "recWvq6WGh5LHWBBR",
    "name": "Gardenia Leaves",
    "role": "filler",
-   "group": "recGg2FEdWYEwD9Rd"
+   "group": "recGg2FEdWYEwD9Rd",
+   "photo": "photos/flowers/attE0GN6evPmV3BeJ.webp"
   },
   {
    "id": "recb67uEEmVW3Mxm3",
    "name": "Ginger",
    "role": "statement",
    "group": "recggYHxkp9JdEb9g",
-   "premium": 25
+   "premium": 25,
+   "photo": "photos/flowers/attXqsSJOqPdcgKJt.webp"
   },
   {
    "id": "recCteRj5pFP01tfF",
    "name": "Hellebores",
    "role": "supporting",
    "group": "recNlLif93MJ1o9kh",
+   "popular": true,
+   "photo": "photos/flowers/attTN4XSuu2npqkEy.webp",
    "pairs": [
     "recn06qInMLhMNMG6"
    ]
@@ -523,11 +548,11 @@
    "name": "Hibiscus",
    "role": "statement",
    "group": "recpgO06iNgBAwgUg",
+   "premium": 25,
    "photo": "photos/flowers/attmA3FeEDum2axcs.webp",
    "pairs": [
     "recDkTShq43FfrNU0"
-   ],
-   "premium": 25
+   ]
   },
   {
    "id": "recwSkzGBIMEmsApn",
@@ -551,19 +576,22 @@
    "id": "recwdHEwGaehDqduT",
    "name": "Hydrangeas",
    "role": "filler",
-   "group": "recnnx26XQHVXw8mH"
+   "group": "recnnx26XQHVXw8mH",
+   "photo": "photos/flowers/attiSBRbobn1MIUcv.webp"
   },
   {
    "id": "recorHjuLZiOC1ACV",
    "name": "Lily",
    "role": "statement",
-   "group": "reckQFV7vOp4S4itg"
+   "group": "reckQFV7vOp4S4itg",
+   "photo": "photos/flowers/attD4IMd7E1HdqLPp.webp"
   },
   {
    "id": "recLGmokGf1g0xCcp",
    "name": "Lily of the Valley",
    "role": "filler",
-   "group": "recMrk1sss202Fh7o"
+   "group": "recMrk1sss202Fh7o",
+   "photo": "photos/flowers/attI6c0rZQHhuF1YN.webp"
   },
   {
    "id": "reckhl7OHNTJGqgz6",
@@ -576,43 +604,50 @@
    "name": "Magnolia",
    "role": "statement",
    "group": "recV1xdqM9QOQNHZ7",
+   "popular": true,
    "photo": "photos/flowers/atthmwt9IRSHCSkzY.webp"
   },
   {
    "id": "rec2otVrrJHDk5KnD",
    "name": "Magnolia Leaves",
    "role": "filler",
-   "group": "recGg2FEdWYEwD9Rd"
+   "group": "recGg2FEdWYEwD9Rd",
+   "photo": "photos/flowers/attHxgKEatXX1U3hg.webp"
   },
   {
    "id": "recM2udWiCN15VjlI",
    "name": "Marigold",
    "role": "supporting",
-   "group": "recCyzBgj3sCNyjtY"
+   "group": "recCyzBgj3sCNyjtY",
+   "photo": "photos/flowers/attb4o7rcc5ZVtHyE.webp"
   },
   {
    "id": "recYSYVbaxK2uFEFA",
    "name": "Open Rose - Large",
    "role": "supporting",
-   "group": "recM2M25MfOhPg38e"
+   "group": "recM2M25MfOhPg38e",
+   "photo": "photos/flowers/attKewnx1W4k9oKUb.webp"
   },
   {
    "id": "recDa6APURX2zRSR6",
    "name": "Open Rose - Medium",
    "role": "supporting",
-   "group": "recVIlabh6lDjaBbq"
+   "group": "recVIlabh6lDjaBbq",
+   "photo": "photos/flowers/attNJSbkG6s6qFW5r.webp"
   },
   {
    "id": "rechulAxyCuLz21kK",
    "name": "Open Rose - Small",
    "role": "supporting",
-   "group": "recjyWxEgUatgFyMq"
+   "group": "recjyWxEgUatgFyMq",
+   "photo": "photos/flowers/att9bKtkVe1ZNg4wK.webp"
   },
   {
    "id": "recDoDoB2wZxMyTil",
    "name": "Orchid - Cymbidium",
    "role": "statement",
-   "group": "reckjps8Gg1JA9ZaF"
+   "group": "reckjps8Gg1JA9ZaF",
+   "photo": "photos/flowers/att1SBNsuKIzoEtkb.webp"
   },
   {
    "id": "rect4lCHCX54EKkcF",
@@ -624,20 +659,23 @@
    "id": "recT1IFVGlB3cbH1m",
    "name": "Orchid - Moth",
    "role": "statement",
-   "group": "reccMdbjabtUDd8Kt"
+   "group": "reccMdbjabtUDd8Kt",
+   "photo": "photos/flowers/attHuvUNkUYRWKoRW.webp"
   },
   {
    "id": "rec8GzW7q59NZKoz6",
    "name": "Orchid - Vanda",
    "role": "supporting",
-   "group": "recUL0UOQNm81jU2T"
+   "group": "recUL0UOQNm81jU2T",
+   "photo": "photos/flowers/attxWdBK8bf7KbyiU.webp"
   },
   {
    "id": "recV30ryhMKbMat7c",
    "name": "Palm Leaf",
    "role": "statement",
    "group": "recSp4ETYxuCDBPRL",
-   "premium": 50
+   "premium": 50,
+   "photo": "photos/flowers/attqXM2bomXaYLZKU.webp"
   },
   {
    "id": "recjWGmogwHzw95Aw",
@@ -649,13 +687,15 @@
    "id": "recRXeqXa3cLk8x4J",
    "name": "Peony Leaves",
    "role": "filler",
-   "group": "recGg2FEdWYEwD9Rd"
+   "group": "recGg2FEdWYEwD9Rd",
+   "photo": "photos/flowers/attS9zESnANa5GuWG.webp"
   },
   {
    "id": "rech9yvUsI0OkJB6W",
    "name": "Plumeria",
    "role": "supporting",
    "group": "recYfltavYcyAWp9o",
+   "photo": "photos/flowers/attVk2J7okPHghOjR.webp",
    "pairs": [
     "recDkTShq43FfrNU0"
    ]
@@ -665,7 +705,8 @@
    "name": "Poinsettia",
    "role": "statement",
    "group": "recfu2VOrLBGx0aet",
-   "premium": 25
+   "premium": 25,
+   "photo": "photos/flowers/attxdRclNq4F9cR1A.webp"
   },
   {
    "id": "recHNUt21vXRfDKeG",
@@ -679,38 +720,45 @@
    "name": "Protea",
    "role": "statement",
    "group": "recstZbgSqoiYQtUM",
-   "premium": 50
+   "premium": 50,
+   "photo": "photos/flowers/att50inA1UegOc0L3.webp"
   },
   {
    "id": "recAAGLnVDG1T1466",
    "name": "Ranunculus",
    "role": "statement",
    "group": "rec6bf9RozKdyebsi",
-   "premium": 25
+   "premium": 25,
+   "photo": "photos/flowers/attR7DvjcmWGQY1fL.webp"
   },
   {
    "id": "recOcdyGqhBo9aIQb",
    "name": "Ranunculus - Butterfly",
    "role": "supporting",
-   "group": "reck8uHjn6HgQSZDy"
+   "group": "reck8uHjn6HgQSZDy",
+   "popular": true,
+   "photo": "photos/flowers/atth9Hrhk3lrLb5Ye.webp"
   },
   {
    "id": "recGhcNCDFa9QM2yS",
    "name": "Ranunculus - Small",
    "role": "supporting",
-   "group": "recnSNP1eyB0qoVpx"
+   "group": "recnSNP1eyB0qoVpx",
+   "photo": "photos/flowers/attBpPSjkkXdqDSTL.webp"
   },
   {
    "id": "recu2IQG4DNXhNZvA",
    "name": "Rose - Bud",
    "role": "filler",
-   "group": "recJmwVZ0mcL4yf0u"
+   "group": "recJmwVZ0mcL4yf0u",
+   "photo": "photos/flowers/attdVj6JsgHGbjt45.webp"
   },
   {
    "id": "recHRFwZazV7kaytH",
    "name": "Rose - Garden",
    "role": "statement",
    "group": "recWNG5VVOTo1JofX",
+   "photo": "photos/flowers/attAhFc1uqcK9YsQn.webp",
    "pairs": [
     "recXjWW4mkgpgBqqz"
    ]
@@ -719,25 +767,30 @@
    "id": "rec85Vd2EBs4zdkJc",
    "name": "Rose - Heirloom",
    "role": "statement",
-   "group": "recWNG5VVOTo1JofX"
+   "group": "recWNG5VVOTo1JofX",
+   "popular": true,
+   "photo": "photos/flowers/attnFex2uO3qm4PLy.webp"
   },
   {
    "id": "recpYFktG1fG7D2tO",
    "name": "Rose - Large",
    "role": "statement",
-   "group": "recu9GOe0t13STjan"
+   "group": "recu9GOe0t13STjan",
+   "photo": "photos/flowers/attPsHzCGKWuWkJ7r.webp"
   },
   {
    "id": "recm4WRb0hnZjkqym",
    "name": "Rose - Medium",
    "role": "statement",
-   "group": "recq6LBq7MH8fopoz"
+   "group": "recq6LBq7MH8fopoz",
+   "photo": "photos/flowers/att90SXrBEhY6lSvF.webp"
   },
   {
    "id": "rec6KBBKTReZIrHoZ",
    "name": "Rose - Small",
    "role": "supporting",
    "group": "recmrK9mM4uTAzclP",
+   "photo": "photos/flowers/atthGb4G0jADDramN.webp",
    "pairs": [
     "recS6S7AzeZcKzEIj"
    ]
@@ -752,19 +805,22 @@
    "id": "rec8axHX1BI9LMkt3",
    "name": "Rose Leaves - Large",
    "role": "filler",
-   "group": "reca7AOG8VtjhZujc"
+   "group": "reca7AOG8VtjhZujc",
+   "photo": "photos/flowers/att1BnQ88s4aRz9Ai.webp"
   },
   {
    "id": "reccGq8FiDj9L9hoI",
    "name": "Rose Leaves - Small",
    "role": "filler",
-   "group": "recId8c1OzhK06YHh"
+   "group": "recId8c1OzhK06YHh",
+   "photo": "photos/flowers/atthBVDnEgKTDQ19p.webp"
   },
   {
    "id": "recvWtxMXfQ3DCpga",
    "name": "Ruscus Stem",
    "role": "filler",
-   "group": "reccD5110WRXyrO4R"
+   "group": "reccD5110WRXyrO4R",
+   "photo": "photos/flowers/attbeGA44OVZZNykg.webp"
   },
   {
    "id": "recsyPvk37M29ov1b",
@@ -777,25 +833,31 @@
    "id": "recn06qInMLhMNMG6",
    "name": "Scabiosa",
    "role": "supporting",
-   "group": "recS1YHNOZIfuyTFv"
+   "group": "recS1YHNOZIfuyTFv",
+   "popular": true,
+   "photo": "photos/flowers/att2lyXRuDWYBxUoA.webp"
   },
   {
    "id": "recO5gdGXn5LqTeeD",
    "name": "Succulent",
    "role": "supporting",
-   "group": "recf1TQOmIC9SRIf2"
+   "group": "recf1TQOmIC9SRIf2",
+   "photo": "photos/flowers/atto5FcHTN5G0hvx2.webp"
   },
   {
    "id": "recsv4tFIacj53E5p",
    "name": "Sweet Pea - Single",
    "role": "filler",
-   "group": "recd3TLgIBga3uQU4"
+   "group": "recd3TLgIBga3uQU4",
+   "photo": "photos/flowers/attrg8YCTVVJ3V5VH.webp"
   },
   {
    "id": "recF14cIVeILbQyrW",
    "name": "Sweet Pea Stem",
    "role": "filler",
-   "group": "recnnx26XQHVXw8mH"
+   "group": "recnnx26XQHVXw8mH",
+   "popular": true,
+   "photo": "photos/flowers/attU0r1bHaflDlwIr.webp"
   },
   {
    "id": "recxMS35Dp7sWlA1y",
@@ -808,8 +870,8 @@
    "name": "Tulip",
    "role": "statement",
    "group": "recVqFFsiKoDLV2ic",
-   "photo": "photos/flowers/attsSfOIYqUp1T5Z5.webp",
-   "premium": 25
+   "premium": 25,
+   "photo": "photos/flowers/attsSfOIYqUp1T5Z5.webp"
   }
  ],
  "estimatorPaths": true,
