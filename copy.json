@@ -220,5 +220,7 @@
  "bookTermsLink": "terms and conditions",
  "bookNotYet": "Not ready yet? That's okay. I'll be in touch with your design proposal, and you can come back to this page anytime.",
  "bookCall": "Book a call with Kelsie",
- "bookSignoff": "xo, Kelsie"
+ "bookSignoff": "xo, Kelsie",
+ "readySent": "Estimate sent!",
+ "readyLater": "Maybe later"
 }

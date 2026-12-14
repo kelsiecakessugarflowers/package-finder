@@ -249,7 +249,8 @@ function budgetMax() {
 }
 
 function render() {
-  applyCopy(); $('#dateErr').textContent = t('confirmDate');   // wording follows the occasion as they pick it
+  applyCopy(); $('#dateErr').textContent = t('confirmDate');
+  ['Heading', 'Text', 'Button'].forEach(k => { $('#ready' + k + 'Pop').textContent = t('ready' + k); });   // the pop-up uses the same wording as the card   // wording follows the occasion as they pick it
   $('#styleBtn').innerHTML = st.style !== null ? `<img src="photos/${st.style ? slug(st.style) : 'not-sure-yet'}.jpg" alt=""><span>${esc(st.style || t('styleNotSure'))}</span><span class="chev">▾</span>`
     : `<span style="color:var(--muted)">${esc(t('choose'))}</span><span class="chev">▾</span>`;
   document.querySelectorAll('.tile').forEach(b => b.classList.toggle('on', st.style !== null && b.dataset.style === st.style));
@@ -425,6 +426,7 @@ document.addEventListener('click', e => {
   if (addBtn) openFlowerDlg(addBtn.dataset.addrole);
   if (e.target.closest('[data-fseg]')) { dlgFilter = e.target.closest('[data-fseg]').dataset.fseg; renderFlowerList(); }
   if (e.target.id === 'flowerClose' || e.target.id === 'flowerDlg') $('#flowerDlg').close();
+  if (['readyClose', 'readyDlg', 't-readyLater'].includes(e.target.id) || e.target.id === 'readyButtonPop') $('#readyDlg').close();
   if (fi) {
     const id = fi.dataset.fid, fl = FL[id], p = st.path === 'package' && D.packages.find(x => x.name === lastPkgName);
     if (fl && canAdd(id) && !(p && chosen(fl.role) >= slotsFor(p)[fl.role])) { picks[id] = (picks[id] || 0) + 1; track('estimator_change', {field: 'flower', value: fl.name}); }
@@ -587,8 +589,8 @@ async function submitLead(email, first, last) {
   if (!val('last')) $('#last').value = last;
   if (!val('phone') && val('leadPhone')) $('#phone').value = val('leadPhone');
   btn.textContent = t('emailMeButton'); btn.disabled = true;   // one copy per visit
-  $('#leadOk').textContent = t('emailMeDone'); $('#leadOk').hidden = false;
-  if (emailMode) $('#readyBook').hidden = false;   // step 2 (optional): the full inquiry form
+  $('#leadOk').textContent = t('emailMeDone'); $('#leadOk').hidden = false; btn.hidden = true; $('#t-emailNote').hidden = true;
+  if (emailMode) { $('#readyBook').hidden = false; $('#readyDlg').showModal(); track('estimator_ready_popup'); }   // step 2 (optional): the full inquiry form, as a pop-up and in the card
   track('estimator_lead');
   render();   // the Fillout link picks up their email
 }
