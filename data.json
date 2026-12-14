@@ -920,7 +920,7 @@
  },
  "buildMinimum": 350,
  "booking": {
-  "url": "",
+  "url": "https://portal.kelsiecakes.com/public/form/view/6acfceab0e5a8649f5df0feb",
   "retainer": 150,
   "minDays": 30,
   "_how": "url = your Dubsado public proposal link. Finished inquiries go to book.html, and you can send book.html?name=Jess&date=2027-06-12&pkg=The Thaleia by hand. Dates under minDays away get a \"book a call\" button instead of paying."
