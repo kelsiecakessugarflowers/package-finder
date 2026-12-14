@@ -98,7 +98,7 @@
  "includedExpect": "",
  "includedAlways": "",
  "summaryHeading": "About Your Design",
- "priceFormat": "{price}+",
+ "priceFormat": "Starting at {price}",
  "includeStatement": "A stunning mix of {n} statement flower{s}",
  "includeStatementText": "A stunning mix of {text}",
  "includeSupporting": "Surrounded by {n} delicate supporting flower{s}",

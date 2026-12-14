@@ -18,6 +18,8 @@ const occasion = () => ({'': 'event', Other: 'event'})[st.eventType] ?? st.event
 const t = (k, vars = {}) => { const ev = occasion(), all = {event: ev, Event: ev.charAt(0).toUpperCase() + ev.slice(1), ...vars};
   return String(T[k] ?? '').replace(/\{(\w+)\}/g, (_, v) => all[v] ?? ''); };
 const priceText = n => t('priceFormat', {price: money(n)}) || money(n);
+// Tight spots (package rows, the bottom bar): a small "Starting at" label stacked over the price
+const priceStack = n => `<span class="from">${esc(t('startingAt'))}</span>${esc(money(n))}`;
 // "2-3" -> 2-3, "0-1" -> up to 1, "~15-20" -> about 15-20, "Dozens of..." -> dozens of, "4" -> 4; null when there's no number
 function count(txt) {
   const x = String(txt || '');
@@ -287,7 +289,7 @@ function render() {
       const inBudget = !!st.budget && (bmax !== null ? op <= bmax : bmin !== null);   // "$2,500+": all; "Not sure yet": none
       const marks = [o === sug ? `<span class="tag star">${esc(t('tagRecommended'))}</span>` : '', fitsSize ? `<span class="tag fit">${esc(t('tagFitsSize'))}</span>` : '',
         inBudget ? `<span class="tag fit">${esc(t('tagInBudget'))}</span>` : ''].filter(Boolean).join(' ');   // the chosen package is shown by its border and fill, no tag
-      return `<button type="button" class="pkg${o === p ? ' on' : ''}" data-pkg="${esc(o.name)}" aria-pressed="${o === p}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${marks ? `<span class="marks">${marks}</span>` : ''}${o.tags?.length ? ' ' + tg(o) : ''}${o.bestFor && o === p ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(op))}</span></button>`;
+      return `<button type="button" class="pkg${o === p ? ' on' : ''}" data-pkg="${esc(o.name)}" aria-pressed="${o === p}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${marks ? `<span class="marks">${marks}</span>` : ''}${o.tags?.length ? ' ' + tg(o) : ''}${o.bestFor && o === p ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${priceStack(op)}</span></button>`;
     }).join('') + `</div>`;
   })();
   if (p && p.name !== lastPkgName) { trimPicks(p); lastPkgName = p.name; }
@@ -330,7 +332,7 @@ function render() {
       ${notes.join('')}
       <p class="note">${esc(t('noteRetainer'))}</p>
       <p class="muted">${esc(t('noteFinal'))}</p>` : `<p class="muted" style="margin:0">${esc(t('buildEmpty'))}</p>` + notes.join('');
-    bar.innerHTML = buildTotalNow ? `${esc(priceText(buildTotalNow))}<small>${esc(t('buildName'))}</small>` : `<small style="white-space:normal">${esc(t('buildEmpty'))}</small>`;
+    bar.innerHTML = buildTotalNow ? `${priceStack(buildTotalNow)}<small>${esc(t('buildName'))}</small>` : `<small style="white-space:normal">${esc(t('buildEmpty'))}</small>`;
   } else if (!p) {
     el.innerHTML = listMode ? pkgList + `<p class="muted">${esc(t('pickPackageFirst'))}</p>` + notes.join('')
       : `<p class="muted" style="margin:0">${esc(t('estimateEmpty'))}</p>` + notes.join('');
@@ -340,7 +342,7 @@ function render() {
     const cake = `${size1} cake${st.style ? ' with a ' + ({Bundles: 'bundled'}[st.style] || st.style.toLowerCase()) + ' design' : ''}`;
     // If their budget is below this package, list the packages that fit the budget first and say so
     const others = listMode ? [] : f.filter(x => x !== p).sort((a, b) => a.price - b.price), othersKey = 'othersHeading';
-    const budgetNote = !listMode && overBudgetForSize() && t('noteOverBudget') ? `<p class="note">${esc(t('noteOverBudget', {size: size1, price: priceText(priceFor(f[0]))}))}</p>` : '';
+    const budgetNote = !listMode && overBudgetForSize() && t('noteOverBudget') ? `<p class="note">${esc(t('noteOverBudget', {size: size1, price: money(priceFor(f[0]))}))}</p>` : '';
     const upg = pathsOn && st.path === 'package' ? upgradesTotal() : 0, img = (D.packageImages || {})[p.name], price = priceFor({price: p.price + upg});
     const tags = q => (q.tags || []).map(x => `<span class="tag soft">${esc(x)}</span>`).join(' ');
     // "Your design will include..." and add-ons: lines in data.json, some only for certain roles or prices
@@ -366,14 +368,14 @@ function render() {
       ${incl.length ? `${acc('incl', t('includes'))}<ul class="inc">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
       ${adds.length ? `${acc('adds', t('addonsHeading'))}<ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul></details>` : ''}
       ${others.length ? `<p class="sub">${esc(t(othersKey, {size: size1}))}</p>` + others.map(o => { const oi = (D.packageImages || {})[o.name];
-        return `<button type="button" class="pkg" data-pkg="${esc(o.name)}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${o === sug ? ` <span class="tag star">${esc(t('tagRecommended'))}</span>` : ''}${o.tags?.length ? ' ' + tags(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(priceFor(o)))}</span></button>`; }).join('') : ''}
+        return `<button type="button" class="pkg" data-pkg="${esc(o.name)}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${o === sug ? ` <span class="tag star">${esc(t('tagRecommended'))}</span>` : ''}${o.tags?.length ? ' ' + tags(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${priceStack(priceFor(o))}</span></button>`; }).join('') : ''}
       ${!listMode && t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages"><svg class="allpkicon" viewBox="0 0 30 20" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="11" y="0" width="8" height="8"/><rect x="22" y="0" width="8" height="8"/><rect x="0" y="12" width="8" height="8"/><rect x="11" y="12" width="8" height="8"/><rect x="22" y="12" width="8" height="8"/></svg><span><b>${esc(t('seeAllPackages'))}</b>${t('seeAllPackagesSub') ? `<small>${esc(t('seeAllPackagesSub'))}</small>` : ''}</span><span class="allpkgo" aria-hidden="true">›</span></a>` : ''}
       ${notes.join('')}
       ${premiumNote}
       ${direct ? '' : `<p class="note">${esc(t('noteRetainer'))}</p>`}
       <p class="muted">${esc(t('noteFinal'))}</p>
       `;
-    bar.innerHTML = `${esc(priceText(price))}<small>${esc(p.name)}</small>`;
+    bar.innerHTML = `${priceStack(price)}<small>${esc(p.name)}</small>`;
   }
   // Shop route: a link to inquire anyway (it goes through the email page like everyone else)
   if (shop) $('#cakeNotes').insertAdjacentHTML('beforeend', `<p class="muted"><a href="#" data-cta="inquiry_anyway">${esc(t('inquiryAnyway'))}</a></p>`);
