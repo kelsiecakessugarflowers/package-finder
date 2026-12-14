@@ -154,7 +154,7 @@ function renderFlowerList() {
     .sort((a, b) => isRec(b) - isRec(a) || !!b.popular - !!a.popular);   // recommended pairings, then popular, otherwise the usual order
   document.querySelectorAll('#flowerSeg button').forEach(b => b.classList.toggle('on', b.dataset.fseg === dlgFilter));
   $('#flowerNote').textContent = (D.flowers || []).some(f => f.photo) ? t('flowerPhotoNote') : '';
-  $('#flowerList').innerHTML = list.length ? list.map(f => `<button type="button" class="fi${f.photo ? ' hasthumb' : ''}" data-fid="${f.id}">${thumb(f)}<span>${esc(f.name)}${tierTag(f)}${isRec(f) ? ` <span class="tag rec">${esc(t('tagPairs'))}</span>` : ''}</span><small>${esc(t('pickRole_' + f.role))}${picks[f.id] ? ' · ' + esc(t('pickInDesign', {n: picks[f.id]})) : ''}</small></button>`).join('')
+  $('#flowerList').innerHTML = list.length ? list.map(f => `<button type="button" class="fi${f.photo ? ' hasthumb' : ''}" data-fid="${f.id}">${thumb(f)}<span>${esc(f.name)}${tierTag(f)}${isRec(f) ? ` <span class="tag rec">${esc(t('tagPairs'))}</span>` : ''}</span>${(() => { const bits = [role ? '' : t('pickRole_' + f.role), picks[f.id] ? t('pickInDesign', {n: picks[f.id]}) : ''].filter(Boolean); return bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''; })()}</button>`).join('')
     : `<p class="muted">${esc(t('pickNoResults'))}</p>`;
 }
 function renderPicker(p) {
