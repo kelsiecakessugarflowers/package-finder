@@ -29,8 +29,7 @@ function count(txt) {
   if (one) return {n: about + one[1], s: +one[1] === 1 ? '' : 's'};
   return null;
 }
-// "Premium sugar flower varieties such as ...": a few names, alternating Luxe and Premium, sizes/open-closed dropped.
-// To hand-pick the names instead, list them in data.json "premiumExamples".
+// "Premium sugar flower varieties such as ...":or manually pick and list them in data.json "premiumExamples".
 function premiumExamples(D, max = 6) {
   if (D.premiumExamples?.length) return D.premiumExamples.slice(0, max);
   const base = n => String(n).replace(/\s*\(.*\)\s*$/, ''), a = (D.flowerTiers?.Luxe || []).map(base), b = (D.flowerTiers?.Premium || []).map(base), out = [];
@@ -39,12 +38,12 @@ function premiumExamples(D, max = 6) {
 }
 const countLine = (key, txt) => { const c = count(txt); return c ? t(key, c) : t(key + 'Text', {text: String(txt || '').trim()}); };
 
-// ---- Analytics: anonymous events only (no names, emails or dates) ----
-// Opened directly: pushed to this page's GTM. Inside a Showit iframe: posted to the parent page,
-// where the quiz's gtm-iframe-bridge.js forwards them to the site's GTM.
+// ---- Analytics: anonymous (no names, emails or dates) ----
+// Opened directly: pushed to this page's GTM. 
+// Inside a Showit iframe: posted to the parent page,
+// where the quiz's gtm-iframe-bridge.js forwards to the site's GTM.
 const framed = window !== window.parent;
-// Preview mode (?demo=start|cake|package|build|sent|inquire, used by preview.html): fills in sample answers so every
-// step can be looked at without typing. Nothing is sent: saves are faked, and analytics and the spam check are off.
+// Preview mode (?demo=start|cake|package|build|sent|inquire, used by preview.html)
 const DEMO = new URLSearchParams(location.search).get('demo') || '';
 if (DEMO) { const realFetch = window.fetch.bind(window);
   window.fetch = (u, o) => /\/api\/(lead|inquiry|quiz-lead)/.test(String(u)) ? Promise.resolve(new Response(JSON.stringify({ok: true, lead: ''}), {headers: {'Content-Type': 'application/json'}})) : realFetch(u, o); }
@@ -61,7 +60,7 @@ function loadGtm(id) {
 }
 
 const role = () => D.roles.find(r => r.key === st.role);
-// Role wording per occasion (copy.json role_<key>_<occasion>, then role_<key>, then data.json label); Client Type stays the same
+// Role wording per occasion
 const occSlug = () => String(st.eventType || '').toLowerCase().replace(/[^a-z]+/g, '');
 const roleLabel = r => r ? (st.eventType && t('role_' + r.key + '_' + occSlug())) || t('role_' + r.key) || r.label : '';
 function renderRoles() {
@@ -72,8 +71,7 @@ const isPro = () => role()?.group === 'pro';
 const tiersNum = () => st.size ? parseInt(st.size) : 0;   // "6+ tiers" -> 6
 const priceFor = p => isPro() ? Math.round(p.price * (1 - D.proDiscount) / D.proRoundTo) * D.proRoundTo : p.price;
 const fits = () => D.packages.filter(p => (p.tiers || []).includes(tiersNum())).sort((a, b) => a.price - b.price);
-// Recommended package: the style picks where in the size's range to land; then the budget caps it
-// (the biggest package that fits the size AND their budget; if none does, the smallest one for the size)
+// Recommended package
 function suggested() {
   const f = fits(); if (!f.length) return null;
   const lean = st.style ? (D.styleLean[st.style] ?? 0.5) : 0;   // "Not sure yet" starts at the smallest fit
@@ -90,13 +88,12 @@ function daysUntil() {
 }
 // Why this visitor goes to the shop instead ('date' or 'budget'), or '' for a custom inquiry
 // ---- Flower pickers ----
-// "Select a package": choose exactly the package's statement / supporting / filler counts (Premium and Luxe
-// flowers add config premiumUpgrades per stem, like the quote builder). "Build from scratch": any flowers, any
-// quantities; the Worker works out the total (/api/build-estimate) so per-flower prices never reach the page.
+// "Select a package": choose exactly the package's statement / supporting / filler counts. "Build from scratch": any flowers, any
+// quantities; the Worker calculates total (/api/build-estimate)
 const ROLES3 = ['statement', 'supporting', 'filler'];
 const picks = {};          // flowerId -> quantity
 let pathsOn = false, cakeDone = false, lastPkgName = '', buildTotalNow = 0, buildSeq = 0, buildTimer, FL = {}, dlgRole = '', dlgFilter = '';
-// Package counts come from the Packages text ("6–8 supporting blooms" -> 8); data.json packageSlots can set exact numbers
+// Package counts come from the Packages text; data.json packageSlots for exact numbers
 function slotCount(txt) {
   const x = String(txt || '').toLowerCase();
   let m = x.match(/(\d+)\s*[-–]\s*(\d+)/); if (m) return +m[2];
@@ -112,7 +109,7 @@ const chosen = r => Object.entries(picks).reduce((a, [id, n]) => a + (FL[id]?.ro
 const stems = () => Object.values(picks).reduce((a, n) => a + n, 0);
 const upgradesTotal = () => Object.entries(livePicks()).reduce((a, [id, n]) => a + (FL[id]?.premium || 0) * n, 0);   // per-stem Premium upgrade
 const pkgComplete = p => { const sl = slotsFor(p); return ROLES3.every(r => chosen(r) === sl[r]); };
-function trimPicks(p) {   // a smaller package: drop the last-added extras
+function trimPicks(p) {   // smaller package
   const sl = slotsFor(p);
   for (const r of ROLES3) {
     let over = chosen(r) - sl[r];
@@ -120,26 +117,26 @@ function trimPicks(p) {   // a smaller package: drop the last-added extras
       const k = Math.min(over, picks[id]); picks[id] -= k; over -= k; if (!picks[id]) delete picks[id]; }
   }
 }
-// Premium and Luxe both show as "✨ Premium" to customers; the Luxe/Premium split stays internal (prices still differ)
-// "Pairs Well With" (Customer-Facing Flowers): supporting/filler flowers paired with a chosen statement flower
+// "✨ Premium"
+// "Pairs Well With"
 const recommended = () => new Set(Object.keys(livePicks()).flatMap(id => FL[id]?.role === 'statement' ? FL[id].pairs || [] : []));
 const thumb = f => f.photo ? `<img class="fthumb" src="${esc(f.photo)}" alt="" loading="lazy">` : '';
-// Open-and-close sections in the package details; which ones are open is remembered as the page redraws
+// Open-and-close accordion sections
 const accOpen = new Set();
 const acc = (k, title) => `<details class="acc" data-acc="${k}"${accOpen.has(k) ? ' open' : ''}><summary>${esc(title)}</summary>`;
 document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details[data-acc]')) d.open ? accOpen.add(d.dataset.acc) : accOpen.delete(d.dataset.acc); }, true);
-// Popular (ticked in Airtable) and Premium tags beside a flower's name
+// Popular and Premium tags
 const tierTag = f => (f.popular ? ` <span class="tag pop">${esc(t('tagPopular'))}</span>` : '') + (f.premium ? ` <span class="tag tier">${esc(t('tierPremium'))}</span>` : '');
-// Build from scratch: most stems we estimate online (bigger designs go to a package or a call)
+// Build from scratch: limitations apply
 const LIM = {perFlower: 10, total: 40};
 const canAdd = id => st.path !== 'build' || ((picks[id] || 0) < LIM.perFlower && stems() < LIM.total);
-function capPicks() {   // e.g. coming over from a big package: keep the first flowers, within the limits
+function capPicks() {   // more limitations
   let left = LIM.total;
   for (const id of Object.keys(picks)) { const n = Math.min(picks[id], LIM.perFlower, left); if (n > 0) picks[id] = n; else delete picks[id]; left -= Math.max(n, 0); }
 }
-// "Choose flowers later" (package path): nothing is sent or charged for the flowers they had picked
+// "Choose flowers later" 
 const livePicks = () => st.later && st.path === 'package' ? {} : picks;
-// Looks like the quote builder: a card per flower with a quantity, and "+ Add" opens a full list to pick from
+
 function pickerBlock(r, need) {   // r = role, or '' for build from scratch (no limit)
   const have = r ? chosen(r) : stems(), full = r ? have >= need : have >= LIM.total;
   const rows = Object.entries(picks).filter(([id]) => !r || FL[id]?.role === r);
@@ -154,7 +151,7 @@ function pickerBlock(r, need) {   // r = role, or '' for build from scratch (no 
 }
 function openFlowerDlg(r) {
   dlgRole = r; dlgFilter = ''; $('#flowerSearch').value = ''; $('#flowerSearch').placeholder = t('pickSearch'); $('#flowerClose').setAttribute('aria-label', t('flowerClose')); $('#flowerDlgTitle').textContent = t('flowerDlgTitle');
-  // Build from scratch can filter by type; a package's "+ Add" only lists that type
+  // Build from scratch
   $('#flowerSeg').hidden = !!r;
   $('#flowerSeg').innerHTML = ['', ...ROLES3].map(k => `<button type="button" data-fseg="${k}" class="${k === dlgFilter ? 'on' : ''}">${esc(k ? t('pickRole_' + k) : t('flowerAll'))}</button>`).join('');
   renderFlowerList(); $('#flowerDlg').showModal(); $('#flowerList').scrollTop = 0; $('#flowerSearch').blur();
@@ -248,11 +245,11 @@ function inquiryUrl(p) {
   return u.toString();
 }
 
-// Bottom of the chosen budget range: "$1,500-$2,500" -> 1500, "$2,500+" -> 2500, "Under $350" / "Not sure yet" -> none
+// Bottom of the chosen budget range
 function budgetMin() {
   const m = String(st.budget || '').match(/^\$([\d,]+)/); return m ? +m[1].replace(/,/g, '') : null;
 }
-// Top of the chosen budget range: "Under $350" -> 350, "$500-$1,000" -> 1000, "$2,500+" -> none, "Not sure yet" -> none
+// Top of the chosen budget range
 function budgetMax() {
   const b = st.budget || '', n = x => +x.replace(/,/g, '');
   let m = b.match(/under \$([\d,]+)/i); if (m) return n(m[1]);
@@ -268,17 +265,17 @@ function render() {
   document.querySelectorAll('.tile').forEach(b => b.classList.toggle('on', st.style !== null && b.dataset.style === st.style));
 
   const el = $('#estimate'), cta = $('#barCta'), bar = $('#barPrice'), shop = shopReason(), n = daysUntil();
-  // The estimate appears once size, style and budget are answered (the budget changes the recommendation)
+  // estimate shows after size, style and budget are answered
   const build = st.path === 'build';
   document.querySelectorAll('.pathbtn').forEach(b => { b.classList.toggle('on', b.dataset.path === st.path); b.setAttribute('aria-pressed', b.dataset.path === st.path); });
-  // "How would you like to start?" waits until the cake questions are answered, then stays (even if one is changed later)
+  // "How would you like to start?" shows after other questions answered
   if (!cakeDone && st.eventType && st.role && st.date && st.size && st.style !== null && st.budget) cakeDone = true;
   $('#pathCard').hidden = !pathsOn || !cakeDone; $('#afterPath').hidden = !st.path || (pathsOn && !cakeDone); $('#budgetBox').hidden = build && cakeDone;
   const f = fits(), sug = !build && st.size && st.style !== null && st.budget ? suggested() : null;
-  // "Select a package" (two ways in): every package is listed and any can be picked; otherwise only ones that fit the size
+  // "Select a package" 
   const listMode = pathsOn && st.path === 'package';
   const p = listMode ? (D.packages.find(x => x.name === st.pkg) || sug) : sug && (f.find(x => x.name === st.pkg) || sug);
-  if (pathsOn) {   // package: estimate, then flowers; build: flowers, then the total
+  if (pathsOn) {   // package -> estimate -> flowers -> total
     const ec = $('#estimateCard'), pc = $('#pickCard');
     if (build && pc.nextElementSibling !== ec) ec.before(pc); else if (!build && ec.nextElementSibling !== pc) ec.after(pc);
   }
@@ -299,24 +296,24 @@ function render() {
   else if (n !== null && n >= 0 && n < D.leadTime.minimumWeeks * 7) notes.push(`<p class="note">${esc(t('noteShort', {minWeeks: D.leadTime.minimumWeeks}))}</p>`);
   else if (n !== null && n >= 0 && n < D.leadTime.rushWeeks * 7) notes.push(`<p class="note">${esc(t('noteRush', {rushWeeks: D.leadTime.rushWeeks}))}</p>`);
 
-  // Right under the date (phones would otherwise only see it after scrolling): a short version of the date note.
-  // The full note stays at the bottom of the card and on the estimate.
+  // Right under date (dont make phones scroll): short version of date note.
+  // full note stays at the bottom of card and on estimate.
   const shortWin = n !== null && n >= 0 && n < D.leadTime.minimumWeeks * 7, rushWin = n !== null && n >= 0 && n < D.leadTime.rushWeeks * 7;
   const dn = shop === 'date' && D.leadTime && n !== null && n < D.leadTime.shopUnderDays
     ? `<p class="note shop small">${esc(t('dateNoteShop'))} <a target="_blank" rel="noopener" href="${esc(D.shopUrl)}" data-cta="shop">${esc(t('barShop'))}</a></p>`
     : !shop && shortWin ? `<p class="note small">${esc(t('noteShort', {minWeeks: D.leadTime.minimumWeeks}))}</p>`
     : !shop && rushWin ? `<p class="note small">${esc(t('noteRush', {rushWeeks: D.leadTime.rushWeeks}))}</p>` : '';
   $('#dateNote').innerHTML = dn;
-  // Bottom of the card: the full shop note (date or budget); short/rush notes already sit under the date
+  // Bottom of card: the full shop note 
   $('#cakeNotes').innerHTML = shop ? notes.join('') : '';
-  // Little notes under the questions; numbers come from the packages so they stay in step with Airtable
+  // Little notes under the questions
   const all = [...D.packages].sort((a, b) => a.price - b.price), cheapestFit = f[0];
   const fromPrice = all.length ? priceFor(all[0]) : 0, lowest = pathsOn && D.buildMinimum ? Math.min(fromPrice || D.buildMinimum, D.buildMinimum) : fromPrice;   // build from scratch can start lower than the smallest package
   const hv = {minPrice: lowest ? money(lowest) : '', sizeMinPrice: cheapestFit ? money(priceFor(cheapestFit)) : '',
     minWeeks: D.leadTime.minimumWeeks, rushWeeks: D.leadTime.rushWeeks};
   ['Role', 'EventType', 'Date', 'Size', 'Style', 'Budget'].forEach(k => { const h = $('#hint' + k); h.textContent = t('hint' + k, hv); h.hidden = !h.textContent; });   // an empty hint in copy.json hides its line
   $('#retainerNote').textContent = t('noteRetainer');
-  // Email mode: the email box is the inquiry; "inquire anyway" (shop route) opens it too
+  // Email mode
   $('#emailMe').hidden = !((build ? buildTotalNow > 0 : p) && !shop) && !(emailMode && anyway);
   $('#sendCard').hidden = !pathsOn || $('#emailMe').hidden; if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
   if (!$('#submitBtn').disabled) $('#submitBtn').textContent = t('barSend');   // a submit button at the end of the form too
@@ -340,21 +337,21 @@ function render() {
   } else {
     const size1 = st.size ? st.size.replace(/s$/, '').replace(/^(\d) /, '$1-') : '';   // "3 tiers" -> "3-tier", "6+ tiers" -> "6+ tier"
     const cake = `${size1} cake${st.style ? ' with a ' + ({Bundles: 'bundled'}[st.style] || st.style.toLowerCase()) + ' design' : ''}`;
-    // If their budget is below this package, list the packages that fit the budget first and say so
+    // If their budget is below 
     const others = listMode ? [] : f.filter(x => x !== p).sort((a, b) => a.price - b.price), othersKey = 'othersHeading';
     const budgetNote = !listMode && overBudgetForSize() && t('noteOverBudget') ? `<p class="note">${esc(t('noteOverBudget', {size: size1, price: money(priceFor(f[0]))}))}</p>` : '';
     const upg = pathsOn && st.path === 'package' ? upgradesTotal() : 0, img = (D.packageImages || {})[p.name], price = priceFor({price: p.price + upg});
     const tags = q => (q.tags || []).map(x => `<span class="tag soft">${esc(x)}</span>`).join(' ');
-    // "Your design will include..." and add-ons: lines in data.json, some only for certain roles or prices
+    // "Your design will include..."
     const shows = x => (!x.onlyFor || x.onlyFor.includes(st.role)) && !(x.hideFor || []).includes(st.role) && !(x.over && price <= x.over);
-    // Kelsie's flower lines (package-wording.json) word for word; otherwise written from the flower counts
+    // Kelsie's flower lines package-wording.json
     const line = x => ({includeStatement: () => p.statementText || countLine('includeStatement', p.statement), includeSupporting: () => p.supportingText || countLine('includeSupporting', p.supporting),
       includeFiller: () => p.fillerText || countLine('includeFiller', p.greenery)}[x.key] || (() => t(x.key)))();
     const incl = (D.includes || []).filter(shows).map(line).filter(Boolean), adds = (D.addons || []).filter(shows).map(line).filter(Boolean);
     const guide = [['guideBestFor', p.bestFor], ['guideVibe', p.vibe]].filter(g => g[1]);
-    // Premier / Luxe flowers (Airtable "Premium Tier"), named so people know what they are
+    // Premier / Luxe flowers
     const ex = premiumExamples(D), tierDetail = ex.length && t('premiumFlowers') ? [t('premiumFlowers', {flowers: ex.length > 1 ? ex.slice(0, -1).join(', ') + ' and ' + ex[ex.length - 1] : ex.join('')})] : [];
-    // A simple style with budget to spare: suggest premier/luxe blooms
+    // Budget to spare -> recommend premium flowers
     const bmin = budgetMin(), premiumNote = (D.premiumStyles || []).includes(st.style) && bmin !== null && bmin > price && tierDetail.length
       ? `<div class="note premium"><p>${esc(t('notePremiumFlowers', {style: st.style.toLowerCase()}))}</p>${tierDetail.map(x => `<p class="tierline">${esc(x)}</p>`).join('')}</div>` : '';
     el.innerHTML = (listMode ? pkgList + `<p class="sub selhead">${esc(t('selectedHeading'))}</p>` : '') + `<div class="est">${img ? `<img class="pkgimg" src="${esc(img)}" alt="${esc(p.name)}">` : ''}<div>
@@ -377,10 +374,10 @@ function render() {
       `;
     bar.innerHTML = `${priceStack(price)}<small>${esc(p.name)}</small>`;
   }
-  // Shop route: a link to inquire anyway (it goes through the email page like everyone else)
+  // Link to override ready to ship recommendation and inquiry anyone
   if (shop) $('#cakeNotes').insertAdjacentHTML('beforeend', `<p class="muted"><a href="#" data-cta="inquiry_anyway">${esc(t('inquiryAnyway'))}</a></p>`);
   cta.removeAttribute('aria-disabled'); cta.target = '_top'; cta.removeAttribute('rel');
-  const notStarted = pathsOn && !st.path;   // no price or button until they pick how to start
+  const notStarted = pathsOn && !st.path;   // no price or button until package/a la carte chosen
   if (notStarted && view === 'cake') bar.innerHTML = `<small style="white-space:normal">${esc(t('barEmpty'))}</small>`;
   if (view === 'cake') {
     if (shop) bar.innerHTML = '';
@@ -396,15 +393,15 @@ function render() {
   if (view === 'details') renderSummary();
   updateProgress(); setHdr();
 }
-// Completion bar under the header: each answer counts one step (cake questions, how to start, flowers, name and email, sending it)
-// Header height for scroll stops (the logo header is sticky)
+// Completion bar under the heade
+// Header height and sticky logo
 const setHdr = () => { const h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px'); };
 addEventListener('resize', setHdr);
 function updateProgress() {
   const box = $('#progress'); if (!box) return;
   box.hidden = !pathsOn;
   if (!pathsOn) return;
-  if (view === 'details') {   // the inquiry form counts its own required answers
+  if (view === 'details') {   // required answers on inquiry form
     const f = [val('first'), val('last'), /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')), val('phone'), val('referral'), $('#allergen').checked];
     const pct = Math.round(100 * f.filter(Boolean).length / (f.length + 1));   // the last step is sending it
     $('#pfill').style.width = pct + '%'; $('#ptext').textContent = t('progressLabel', {n: pct}); box.setAttribute('aria-valuenow', pct);
@@ -481,12 +478,12 @@ document.addEventListener('click', e => {
   const rm = e.target.closest('[data-rm]'); if (rm) { photos.splice(+rm.dataset.rm, 1); renderThumbs(); }
 });
 
-// Flower pickers: search as they type; results stay open until they click elsewhere
+// Flower picker: search as they type
 document.addEventListener('input', e => { if (e.target.id === 'flowerSearch') renderFlowerList(); if (/^(lead(First|Last|Email)|first|last|email|phone)$/.test(e.target.id)) updateProgress(); });
 document.addEventListener('change', e => { if (['referral', 'allergen'].includes(e.target.id)) updateProgress(); });
 document.addEventListener('change', e => { if (e.target.id === 'pickLater') { st.later = e.target.checked; track('estimator_change', {field: 'flowers_later', value: st.later ? 'yes' : 'no'}); render(); } });
 
-// Clear a highlight as soon as the field is filled in
+// Clear a highlight as soon as field filled in
 document.addEventListener('change', async e => {
   if (e.target.id === 'bizState') { $('#resaleBox').hidden = e.target.value !== 'FL'; }
   if (e.target.name === 'resale') { $('#resaleFileBox').hidden = e.target.value !== 'Yes'; document.querySelectorAll('[name=resale]').forEach(x => x.closest('.radios').classList.remove('bad')); }
@@ -498,12 +495,12 @@ document.addEventListener('change', async e => {
 });
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { e.target.classList?.remove('bad'); if (e.target.id === 'allergen') $('[data-f=allergen]').classList.remove('bad'); }));
 
-// ---- Built-in inquiry form (inquiry.mode "direct", or ?direct=1 to preview) ----
+// ---- inquiry.mode "direct", or ?direct=1 to preview ----
 const val = id => $('#' + id).value.trim();
 function renderThumbs() {
   $('#thumbs').innerHTML = photos.map((p, i) => `<span><img src="${p.url}" alt=""><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></span>`).join('');
 }
-// Shrink photos in the browser (longest side 2000px, JPEG) so uploads stay small and fast
+// Shrink photos in the browser (longest side 2000px, JPEG)
 function readPhoto(file) {
   return new Promise(resolve => {
     const done = (blob, type, name) => { const r = new FileReader(); r.onload = () => resolve({name, type, data: String(r.result).split(',')[1], url: URL.createObjectURL(blob)}); r.readAsDataURL(blob); };
@@ -523,14 +520,13 @@ document.addEventListener('change', async e => {
   for (const f of [...e.target.files]) { if (photos.length >= D.inquiry.maxPhotos) break; const p = await readPhoto(f); if (p.data.length * 0.75 <= 5 * 1024 * 1024) photos.push(p); }
   e.target.value = ''; renderThumbs();
 });
-// Turnstile spam check: on the first page (for the email), and on the last page only if saving the email failed
+// Turnstile spam check: on the first page (for the email), and on the last page if it didnt work on first page
 const tsWidgets = {}, tsQueue = []; let tsScriptAdded = false;
 function loadTurnstile(sel, set) {
   if (!D.inquiry.turnstileSiteKey || tsWidgets[sel] !== undefined) return;
   tsWidgets[sel] = null;
   const draw = () => { tsWidgets[sel] = window.turnstile.render(sel, {sitekey: D.inquiry.turnstileSiteKey, callback: set, 'expired-callback': () => set(''),
-    ...(sel === '#tsLead' ? {appearance: 'interaction-only'} : {})}); };   // the optional email box: only shows if a click is needed
-  // (check .render: an element with id="turnstile" would also show up as window.turnstile)
+    ...(sel === '#tsLead' ? {appearance: 'interaction-only'} : {})}); };   //  optional email box: only shows if a click is needed
   if (window.turnstile?.render) return draw();
   tsQueue.push(draw);
   if (tsScriptAdded) return; tsScriptAdded = true;
@@ -545,9 +541,9 @@ function showView(v) {
   $('#details').hidden = !(direct || emailMode);   // Fillout mode: the bar button opens the Fillout form instead
   render(); window.scrollTo(0, 0);
 }
-// The inquiry form gets its own address (/inquire), so it reads as its own page and shows up on its own in analytics
+// The inquiry form on /inquire
 function go(v) { history.pushState({view: v}, '', (v === 'details' ? 'inquire' : './') + location.search); showView(v); }
-// Bottom bar on the first page: check the questions, then the inquiry page
+// Bottom bar on the first page
 function goNext() {
   document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
   const need = [['eventType', !st.eventType], ['role', !st.role], ['date', !dateTouched], ['size', !st.size], ['styleBtn', st.style === null]].filter(x => x[1]).map(x => x[0]);
@@ -559,8 +555,7 @@ function goNext() {
   }
   goDetails();
 }
-// The bar button in email mode: take them to whatever is next (a missing cake answer, how to start, the flowers,
-// then the name + email box), so a tap always does something
+// The bar button in email mode this section needs a lot of work lordt
 function guideToNext() {
   document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
   if (pathsOn && !cakeDone) {
@@ -579,8 +574,7 @@ function openEmailBox() {
   const first = ['#leadFirst', '#leadLast', '#leadEmail'].map(x => $(x)).find(x => !x.value.trim());
   if (first) setTimeout(() => first.focus({preventScroll: true}), 400);
 }
-// Optional "Email me this estimate": saves a Price Estimator Leads row (the Airtable automation emails the copy)
-// Same rule as the Worker: names go into an email sent from Kelsie's Gmail, so no links or odd characters
+// Optional "Email me this estimate": saves a record in Price Estimator Leads table and triggers automation also dont be spamming me
 const okName = v => /^[\p{L}\p{M}][\p{L}\p{M}'’ .-]{0,39}$/u.test(v) && !/(https?|www\.|\.(com|net|org|co|io|ru|xyz))/i.test(v);
 function emailMe() {
   const email = $('#leadEmail').value.trim(), first = $('#leadFirst').value.trim(), last = $('#leadLast').value.trim(), err = $('#leadErr');
@@ -594,7 +588,7 @@ function emailMe() {
     err.textContent = t(st.path === 'build' ? 'pickNeedFlowers' : 'pickIncomplete'); err.hidden = false;
     $('#pickCard').scrollIntoView({behavior: 'smooth', block: 'start'}); return;
   }
-  // Email mode: this is their inquiry, so the event date is required
+  // the event date is required
   if (emailMode && !dateTouched) { $('#date').classList.add('bad'); $('#dateErr').hidden = false; err.textContent = t('missing'); err.hidden = false;
     $('#date').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
   if (D.inquiry.turnstileSiteKey && !tsLeadToken) { err.textContent = t('verifyHuman') || t('missing'); err.hidden = false; return; }
@@ -681,8 +675,7 @@ async function submitInquiry() {
     const out = await res.json().catch(() => ({}));
     if (!res.ok || !out.ok) throw new Error(out.error || res.status);
     track('estimator_submit', {package: name, pricing: isPro() ? 'pro' : 'standard', photos: photos.length});
-    // Next: the "hold your date" page with the retainer (data.json booking.url). Without it, your thank-you page on
-    // kelsiecakes.com (data.json "thanksUrl"); the built-in message shows if neither can open
+    // Next: the "hold your date" page with the retainer (data.json booking.url).
     const bookUrl = D.booking?.url ? `book.html?${new URLSearchParams({name: req.first, date: st.date, pkg: st.path === 'build' ? '' : name, from: 'inquiry'})}` : '';
     if (bookUrl) { location.href = bookUrl; return; }
     if (D.thanksUrl) { try { (framed ? window.top : window).location.href = D.thanksUrl; } catch (e2) { try { window.open(D.thanksUrl, '_top'); } catch (e3) {} } }
@@ -702,7 +695,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   emailMode = !direct && d.inquiry.mode === 'email';   // no inquiry form: the name + email box is the inquiry
   renderStatic();
 
-  // ?for=couple|family|baker|vendor preselects the role (links from emails, trade pages)
+  // ?for=couple|family|baker|vendor preselects the role
   const f = new URLSearchParams(location.search).get('for');
   if (D.roles.some(r => r.key === f)) { st.role = f; $('#role').value = f; }
   // The quiz (and any link) can also fill in the occasion and budget: ?occasion=Wedding&budget=$500-$1,000
@@ -714,8 +707,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   if (/^\d{4}-\d{2}-\d{2}$/.test(qd || '')) { st.date = qd; $('#date').value = qd; dateTouched = true; }
   if (D.tierOptions.includes(qs)) { st.size = qs; $('#size').value = qs; }
   if (qy === 'notsure') st.style = ''; else if (D.styles.includes(qy)) st.style = qy;
-  // ?path=package|build skips the first choice; links that already carry answers (the quiz) start on packages
-  // The two ways in (data.json estimatorPaths, or ?paths=1 to preview); off = packages only, as before
+  // ?path=package|build skips  first choice; links that already carry answers (quiz) start on packages
   pathsOn = !!D.estimatorPaths || q.get('paths') === '1';
   if (pathsOn) $('#sendCard').append($('#emailMe'), $('#readyBook'));   // the name + email box comes after the flowers
   const qp = q.get('path'); st.path = !pathsOn ? 'package' : ['package', 'build'].includes(qp) ? qp : (occ || bud || qs || qy) ? 'package' : '';
@@ -727,7 +719,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
 function applyDemo(k) {
   if (k === 'start') return;
   const set = (id, v) => { $('#' + id).value = v; };
-  const d = new Date(); d.setMonth(d.getMonth() + 6); d.setDate(d.getDate() + (6 - d.getDay()));   // a Saturday about 6 months out
+  const d = new Date(); d.setMonth(d.getMonth() + 6); d.setDate(d.getDate() + (6 - d.getDay()));   // Saturday date that's about 6 months ago
   st.eventType = 'Wedding'; set('eventType', 'Wedding'); renderRoles(); st.role = 'couple'; set('role', 'couple');
   st.date = d.toISOString().slice(0, 10); set('date', st.date); dateTouched = true;
   st.size = '3 tiers'; set('size', st.size); st.style = 'Cascading'; st.budget = '$1,000-$1,500'; set('budget', st.budget);
@@ -745,5 +737,5 @@ function applyDemo(k) {
   if (k === 'package') { show('#estimateCard'); return; }
   set('leadFirst', 'Jess'); set('leadLast', 'Rivera'); set('leadEmail', 'jess@example.com'); set('leadPhone', '(813) 555-0100');
   emailMe(); if (k === 'sent') show('#sendCard');
-  if (k === 'inquire') setTimeout(() => { $('#readyDlg').close(); goDetails(); set('vision', 'Soft blush garden roses with a little gold'); }, 300);
+  if (k === 'inquire') setTimeout(() => { $('#readyDlg').close(); goDetails(); set('vision', 'Soft blush garden roses with a lil gold'); }, 300);
 }
