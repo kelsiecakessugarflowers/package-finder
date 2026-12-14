@@ -33,17 +33,12 @@ async function all(byId) {
 const desc = Object.fromEntries((await all(false)).map(r => [r.id, r.fields['Website Description'] || '']));
 const packages = (await all(true)).filter(r => r.fields[F.live]).map(r => ({
   id: r.id,
-  name: r.fields[F.name],
+  name: r.fields[F.name],   // numbers only: all the package wording lives in package-wording.json
   price: r.fields[F.price] || 0,
   tiers: (r.fields[F.tiers] || []).map(o => parseInt(String(o.name || o).match(/\d+/)?.[0])).filter(Boolean).sort((a, b) => a - b),
-  suitableFor: r.fields[F.suitableFor] || '',
-  ...(String(desc[r.id]).trim() ? {description: String(desc[r.id]).trim()} : {}),
   statement: r.fields[F.statement] || '',
   supporting: r.fields[F.supporting] || '',
   greenery: r.fields[F.greenery] || '',
-  ...(guideLine(r.fields[F.guide], 'Best for') ? {bestFor: guideLine(r.fields[F.guide], 'Best for')} : {}),
-  ...(guideLine(r.fields[F.guide], 'Vibe') ? {vibe: guideLine(r.fields[F.guide], 'Vibe')} : {}),
-  ...(guideLine(r.fields[F.guide], 'Fits') ? {fits: guideLine(r.fields[F.guide], 'Fits').split(';').map(x => x.trim()).filter(Boolean)} : {}),
   tags: (r.fields[F.tags] || []).map(o => o.name || o),
 })).filter(p => p.name).sort((a, b) => a.price - b.price);
 

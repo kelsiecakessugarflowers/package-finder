@@ -345,8 +345,9 @@ function render() {
     const tags = q => (q.tags || []).map(x => `<span class="tag soft">${esc(x)}</span>`).join(' ');
     // "Your design will include..." and add-ons: lines in data.json, some only for certain roles or prices
     const shows = x => (!x.onlyFor || x.onlyFor.includes(st.role)) && !(x.hideFor || []).includes(st.role) && !(x.over && price <= x.over);
-    const line = x => ({includeStatement: () => countLine('includeStatement', p.statement), includeSupporting: () => countLine('includeSupporting', p.supporting),
-      includeFiller: () => countLine('includeFiller', p.greenery)}[x.key] || (() => t(x.key)))();
+    // Kelsie's flower lines (package-wording.json) word for word; otherwise written from the flower counts
+    const line = x => ({includeStatement: () => p.statementText || countLine('includeStatement', p.statement), includeSupporting: () => p.supportingText || countLine('includeSupporting', p.supporting),
+      includeFiller: () => p.fillerText || countLine('includeFiller', p.greenery)}[x.key] || (() => t(x.key)))();
     const incl = (D.includes || []).filter(shows).map(line).filter(Boolean), adds = (D.addons || []).filter(shows).map(line).filter(Boolean);
     const guide = [['guideBestFor', p.bestFor], ['guideVibe', p.vibe]].filter(g => g[1]);
     // Premier / Luxe flowers (Airtable "Premium Tier"), named so people know what they are

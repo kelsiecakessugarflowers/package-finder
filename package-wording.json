@@ -1,5 +1,5 @@
 {
- "_how": "Your wording for the packages. The website shows these instead of the Airtable text, and the sync never touches this file. Leave a line out to use Airtable's text. suitableFor / bestFor / vibe replace those lines; statementText / supportingText / fillerText are shown word for word on the packages page bullets; fitsText is shown word for word under 'Best fit for'.",
+ "_how": "All the customer-facing wording for each package lives here (the estimator, the packages page and the quiz all use it). Edit it here, not in data.json or Airtable: the sync never touches this file. statementText / supportingText / fillerText are the flower lines, shown word for word; leave one out and the page writes it from the flower counts. fitsText is the 'Best fit for' list.",
  "The Marguerite": {
   "suitableFor": "For a clean and minimal look",
   "bestFor": "A single-tier cake, or as an accent on a larger tiered cake",
@@ -15,35 +15,65 @@
  },
  "The Bryony": {
   "suitableFor": "Our most popular package has just the right balance of floral whimsy",
+  "bestFor": "A small wedding cake, a single-tier showstopper, or a more minimal design on a tiered cake",
   "vibe": "A lush design that doesn't overwhelm a small cake, and doesn't get overwhelmed by a large cake either",
   "supportingText": "6–8 supporting flowers",
-  "fillerText": "half a dozen foliage and filler flower accents"
+  "fillerText": "half a dozen foliage and filler flower accents",
+  "fitsText": [
+   "One tier — maximum coverage",
+   "Two tier — scattered design",
+   "Two tier — focal arrangement",
+   "Three tier — a few accent flowers",
+   "Three tier — scattered design",
+   "Four tier — a few accent flowers"
+  ]
  },
  "The Thaleia": {
   "suitableFor": "Go big with the package made especially for 3 and 4 tier cakes",
+  "bestFor": "A three to four tier cake",
   "vibe": "This is truly a classic wedding cake floral arrangement with lots of personality and style",
   "statementText": "4 statements",
   "supportingText": "8–10 supporting flowers",
-  "fillerText": "7–10 filler flowers and foliage pieces"
+  "fillerText": "7–10 filler flowers and foliage pieces",
+  "fitsText": [
+   "Two tier — maximum coverage",
+   "Three tier — focal arrangement",
+   "Four tier — scattered design",
+   "Five or more tiers — a few accent flowers"
+  ]
  },
  "The Florian": {
   "suitableFor": "You'll get plenty of floral variety and volume with this grand package",
   "bestFor": "A grand-sized cake is the perfect blank canvas for tumbling cascades and scattered clusters",
   "vibe": "Very gardeny. Lots of volume, texture, color, and movement",
   "statementText": "6 statement flowers",
-  "fillerText": "10–14 foliage pieces and filler flowers"
+  "fillerText": "10–14 foliage pieces and filler flowers",
+  "fitsText": [
+   "Three tier — maximum coverage",
+   "Four tier — focal arrangement",
+   "Five or more tiers — scattered design"
+  ]
  },
  "The Aster": {
   "suitableFor": "A maximalist design rich with detail",
+  "bestFor": "A large, four or more tier wedding cake",
   "vibe": "Now this is a maximalist design rich with detail",
   "statementText": "10 statement flowers",
-  "fillerText": "15–20 filler flowers and foliage pieces"
+  "fillerText": "15–20 filler flowers and foliage pieces",
+  "fitsText": [
+   "Four tier — maximum coverage",
+   "Five or more tiers — focal arrangement"
+  ]
  },
  "The Hortensia": {
   "suitableFor": "Showstopping installations with an abundance of sweet sugar flowers",
+  "bestFor": "A large, four or more tier wedding cake, or an editorial-scale design",
   "vibe": "The vibe to end all vibes! An abundance of sweet blossoms creates the most showstopping installation on your cake",
   "statementText": "20 statement flowers",
   "supportingText": "3 dozen supporting blooms",
-  "fillerText": "2 dozen filler flowers and foliage"
+  "fillerText": "2 dozen filler flowers and foliage",
+  "fitsText": [
+   "Five or more tiers — maximum coverage"
+  ]
  }
 }

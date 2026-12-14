@@ -117,8 +117,8 @@ are passed along if the visitor arrived with them in the link (for example from 
 
 | Part of data.json | Where it comes from | Edit it in |
 |---|---|---|
-| `packages` (names, prices, Suitable For, flower counts text, Best for / Vibe / Fits, tags) | Airtable Packages table | **Airtable**: the sync overwrites edits made here |
-| Package wording you want to control (Suitable For, Best for, Vibe, flower count text, Best fit for) | `package-wording.json` | **GitHub**: wins over Airtable, never touched by the sync |
+| `packages` (names, prices, tiers, flower counts, tags: numbers only, no wording) | Airtable Packages table | **Airtable**: the sync overwrites edits made here |
+| **All package wording** (Suitable For, Best for, Vibe, the 3 flower lines, Best fit for) | `package-wording.json` | **GitHub**: the only place for it. The estimator, packages page and quiz all read it; the sync never touches it, and Airtable's wording fields are no longer used |
 | `flowers`, `flowerTiers` | Airtable Customer-Facing Flowers and Product Pricing | **Airtable**: the sync overwrites edits made here |
 | Everything else (roles, budgets, occasions, lead times, includes, add-ons, `packageSlots`, `premiumExamples`, photos, links) | This file | **GitHub** (pencil icon) |
 

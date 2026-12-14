@@ -113,18 +113,9 @@
     1,
     2
    ],
-   "suitableFor": "A single tier cake, or accent on larger tiered cake",
    "statement": "0-1",
    "supporting": "1–3 small supporting flowers",
    "greenery": "a touch of greenery and filler",
-   "bestFor": "A single tier cake, or a delicate accent on a larger tiered cake",
-   "vibe": "Clean and unfussy — a few perfect blooms placed with intention",
-   "fits": [
-    "One tier — a few accent flowers",
-    "One tier — scattered design",
-    "One tier — focal arrangement",
-    "Two tier — a few accent flowers"
-   ],
    "tags": []
   },
   {
@@ -135,20 +126,9 @@
     2,
     3
    ],
-   "suitableFor": "Small wedding cake, single-tier showstopper, minimal tiered design",
    "statement": "2-3",
    "supporting": "6–8 supporting blooms",
    "greenery": "5–7 filler/greenery pieces",
-   "bestFor": "A small wedding cake, a single-tier showstopper, or a more minimal design on a tiered cake",
-   "vibe": "Lush in miniature — garden-fresh and full without overwhelming a smaller cake",
-   "fits": [
-    "One tier — maximum coverage",
-    "Two tier — scattered design",
-    "Two tier — focal arrangement",
-    "Three tier — a few accent flowers",
-    "Three tier — scattered design",
-    "Four tier — a few accent flowers"
-   ],
    "tags": []
   },
   {
@@ -159,18 +139,9 @@
     3,
     4
    ],
-   "suitableFor": "Three to four tier cake",
    "statement": "4",
    "supporting": "8–10 supporting blooms",
    "greenery": "7–10 filler/greenery pieces",
-   "bestFor": "A three to four tier cake",
-   "vibe": "A classic wedding cake floral arrangement reimagined in sugar — romantic and layered",
-   "fits": [
-    "Two tier — maximum coverage",
-    "Three tier — focal arrangement",
-    "Four tier — scattered design",
-    "Five or more tiers — a few accent flowers"
-   ],
    "tags": []
   },
   {
@@ -182,17 +153,9 @@
     4,
     5
    ],
-   "suitableFor": "Cakes with variety and volume, 3+ tiers",
    "statement": "6",
    "supporting": "10–12 supporting blooms",
    "greenery": "10–14 filler/greenery pieces",
-   "bestFor": "A cake with enough variety and volume to play with the design — from tumbling cascades to scattered clusters",
-   "vibe": "Lots of volume, texture, and movement",
-   "fits": [
-    "Three tier — maximum coverage",
-    "Four tier — focal arrangement",
-    "Five or more tiers — scattered design"
-   ],
    "tags": []
   },
   {
@@ -204,16 +167,9 @@
     5,
     6
    ],
-   "suitableFor": "Large, four or more tier wedding cake",
    "statement": "10",
    "supporting": "~24 supporting blooms and filler/greenery",
    "greenery": "~24 filler/greenery",
-   "bestFor": "A large, four or more tier wedding cake",
-   "vibe": "A maximalist design rich with detail",
-   "fits": [
-    "Four tier — maximum coverage",
-    "Five or more tiers — focal arrangement"
-   ],
    "tags": []
   },
   {
@@ -225,15 +181,9 @@
     5,
     6
    ],
-   "suitableFor": "Large, four or more tier wedding cake, editorial-scale design",
    "statement": "20",
    "supporting": "~30–40 supporting blooms",
    "greenery": "~20–28 filler/greenery",
-   "bestFor": "A large, four or more tier wedding cake, or an editorial-scale design",
-   "vibe": "An abundance of blooms for the most showstopping installation on your cake",
-   "fits": [
-    "Five or more tiers — maximum coverage"
-   ],
    "tags": []
   }
  ],
