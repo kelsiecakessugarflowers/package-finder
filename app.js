@@ -346,7 +346,7 @@ function render() {
       <p class="muted small" style="margin:2px 0 0">${esc(t('buildIncludes'))}</p></div></div>
       ${notes.join('')}
       <p class="muted">${esc(t('noteFinal'))}</p>` : `<p class="muted" style="margin:0">${esc(t('buildEmpty'))}</p>` + notes.join('');
-    bar.innerHTML = buildTotalNow ? `${priceStack(buildTotalNow)}<small>${esc(t('buildName'))}</small>` : `<small style="white-space:normal">${esc(t('buildEmpty'))}</small>`;
+    bar.innerHTML = buildTotalNow ? `${priceStack(buildTotalNow)}` : `<small style="white-space:normal">${esc(t('buildEmpty'))}</small>`;
   } else if (!p) {
     el.innerHTML = listMode ? pkgList + `<p class="muted">${esc(t('pickPackageFirst'))}</p>` + notes.join('')
       : `<p class="muted" style="margin:0">${esc(t('estimateEmpty'))}</p>` + notes.join('');
@@ -391,7 +391,7 @@ function render() {
       ${premiumNote}
       <p class="muted">${esc(t('noteFinal'))}</p>
       `;
-    bar.innerHTML = `${priceStack(price)}<small>${esc(p.name)}</small>`;
+    bar.innerHTML = priceStack(price);   // two lines: STARTING AT / price
   }
   // Link to override ready to ship recommendation and inquiry anyone
   if (shop) $('#cakeNotes').insertAdjacentHTML('beforeend', `<p class="muted"><a href="#" data-cta="inquiry_anyway">${esc(t('inquiryAnyway'))}</a></p>`);

@@ -241,8 +241,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .bar a[aria-disabled=true]{background:#ECE9EA;color:#A19A9D;box-shadow:inset 0 0 0 1px #DAD5D7;pointer-events:none;cursor:default}   /* clearly inactive until there is an estimate */
 
 /* "Email Me My Estimate" under the start cards: a real button, quieter than the cards */
-.quickbtn{display:block;width:100%;margin-top:12px;padding:12px 14px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);font:inherit;font-weight:600;font-size:15px;border-radius:0;cursor:pointer}
-.quickbtn:hover{background:var(--soft)}
+.quickbtn{display:block;width:100%;margin-top:10px;padding:10px 14px;border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-weight:600;font-size:14px;border-radius:0;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.quickbtn:hover{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.pathbtn{transition:background .15s,border-color .15s}
+.pathbtn:hover{background:var(--soft);border-color:var(--accent)}
 #quickSlot .emailme{margin-top:14px}
 .quickafter{margin-top:12px}
 #summary+.quotesum{margin-top:10px}
@@ -270,10 +272,4 @@ ul.dash li::before{content:"–";position:absolute;left:0;color:var(--muted)}
 .nextbtn{display:block;width:100%;margin-top:10px;padding:12px 14px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);font:inherit;font-weight:600;font-size:15px;border-radius:0;cursor:pointer;text-align:center}
 .nextbtn:hover{background:var(--soft)}
 body.nobar{padding-bottom:0}
-/* Bottom bar: two lines at most ("STARTING AT $1,650" / package name) */
-.bar .big .from{display:inline;margin-right:6px;vertical-align:2px}
-.bar .big small{line-height:1.3}
-.bar .big small[style]{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.bar .big{white-space:nowrap}
-.bar .big small[style]{white-space:normal}
 @media (max-width:420px){.bar{gap:8px;padding-left:12px;padding-right:12px}.bar a{padding:12px 12px}}
