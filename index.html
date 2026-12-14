@@ -8,16 +8,13 @@
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="stylesheet" href="brand.css">
 <style>
-/* Layout and hierarchy follow the quote builder: sticky header and bar, banded card headings, everything on one page */
-/* Color hierarchy: plum = headings and the main button; plum-mid (accent) = only things you can click or have chosen;
-   plum-grey = labels and small print; sage = hints; teal = recommended and info notes; butter + gold = Premium */
 :root{--bg:var(--kc-bg);--card:var(--kc-card);--ink:var(--kc-plum);--text:var(--kc-text);--muted:var(--kc-plum-grey,#5C5458);--line:var(--kc-line);--accent:var(--kc-accent);--soft:var(--kc-accent-soft)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 var(--kc-font-body);padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
 header{display:flex;justify-content:center}
 header .logo{height:78px;width:auto;display:block}
-/* Completion bar along the bottom of the header */
+/* Completion bar */
 .progress{position:absolute;left:0;right:0;bottom:-1px}
 .pbar{height:4px;background:var(--line)}
 .pbar i{display:block;height:100%;width:0;background:var(--kc-sage-deep,#6B7A64);transition:width .3s}
@@ -36,14 +33,14 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid va
 .radios{display:flex;gap:18px;margin:6px 0}
 .radios label{display:flex;gap:6px;align-items:center;margin:0;color:var(--text);font-size:15px}
 .radios input{width:auto}
-/* Little notes under the questions (copy keys hint*; blank ones are hidden) */
+/* notes under the questions */
 .hint{margin:5px 0 0;font-size:13px;color:var(--kc-sage-deep,#6B7A64);display:flex;gap:6px;align-items:baseline;font-style:italic}
 .hint::before{content:"✿";font-size:12px;color:var(--kc-mauve,#9F748A)}
 .hint:empty{display:none}
-/* Estimate: package photo beside the name */
+/* Estimate: package photo */
 .est .pkgimg{width:100%;aspect-ratio:40/23;object-fit:contain;display:block;border:1px solid var(--line);background:var(--kc-white);margin:0 0 10px}   /* package art is 2000x1150 with the name on it: never crop */
 .price{font-size:26px}
-/* What's included: swipeable photo cards like the proposal */
+/* What's included */
 .gallery{display:grid;grid-auto-flow:column;grid-auto-columns:46%;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:thin}
 .gallery img{width:100%;aspect-ratio:5/7;object-fit:cover;display:block;scroll-snap-align:start;border:1px solid var(--line);background:var(--soft)}
 @media (min-width:640px){.gallery{grid-auto-columns:31%}}
@@ -67,7 +64,7 @@ textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid va
 main{max-width:640px;margin:0 auto;padding:12px}
 .intro{margin:4px 2px 14px;color:var(--muted);font-size:15px;text-align:center}
 section{background:var(--card);border:1px solid var(--line);padding:14px;margin-bottom:12px}
-/* Scrolling to a card stops below the sticky header, so the card's heading shows */
+
 section{scroll-margin-top:calc(var(--hdr,90px) + 8px)}
 h2{font-size:15px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);margin:-14px -14px 12px;padding:12px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-weight:700}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
@@ -106,11 +103,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .pkg .pkgtxt{flex:1;min-width:0}
 .pkg .pkgtxt small{display:block;color:var(--muted);font-size:12px;line-height:1.3;margin-top:2px}
 .pkg .pkgprice{font-weight:700;color:var(--ink);white-space:nowrap;text-align:right}
-/* "Starting at" stacked over a price (package rows, bottom bar) */
+
 .from{display:block;font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);line-height:1.3}
 .tag.soft{background:var(--kc-cream,#F9F4F1);color:var(--ink);border:1px solid var(--line)}
 .guide{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:4px 0 0;font-size:14px}
-/* Open-and-close sections in the package details */
+
 .acc{border-top:1px solid var(--line);margin-top:12px}
 .acc:last-of-type{border-bottom:1px solid var(--line)}
 .acc>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 2px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
@@ -188,12 +185,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 #sendCard .emailme{margin-top:0;border-top:none;padding-top:0}
 .emailmebtn{width:100%;margin-top:12px;background:var(--accent);border-color:var(--accent);color:var(--kc-white);font-weight:600}
 .emailmebtn:disabled{opacity:.6}
-/* Step 2 after the estimate is emailed: the full inquiry form */
+/* Step 2 full inquiry form */
 .readybook{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .readybook p{margin:0 0 6px}
 .readybook .rbhead{font-family:var(--kc-font-heading);font-size:20px;color:var(--ink)}
 .readybook .emailmebtn,.readypop .emailmebtn{background:var(--ink);border-color:var(--ink)}
-/* The same step as a pop-up the moment the estimate is sent */
+/* pop-up when the estimate is sent */
 #readyDlg{margin:auto auto 0;width:100vw;max-width:560px}
 @media (min-width:641px){#readyDlg{margin:auto;width:min(520px,92vw)}#readyDlg .readypop{padding-bottom:20px}}   /* phones: slides up from the bottom; bigger screens: centered */
 .readypop{padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
@@ -217,7 +214,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .emailrow{display:flex;gap:8px}
 .emailrow input{flex:1;min-width:0}
 .emailrow button{flex:0 0 auto;background:var(--accent);border-color:var(--accent);color:var(--kc-white);font-weight:600}
-/* Once sent: the button and "we'll send you a copy" line are replaced by this confirmation */
+/* confirmation */
 .emailme .ok{margin:12px 0 0;padding:10px 12px;background:var(--kc-mist,#E8F0F1);border-left:3px solid var(--kc-teal,#03373E);color:var(--kc-teal,#03373E);font-size:15px;font-weight:600}
 .emailme .ok::before{content:'✓ '}
 .examples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 8px}
@@ -228,7 +225,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .submitbtn:hover{background:var(--ink)}
 .submitbtn[disabled]{background:var(--line);border-color:var(--line);color:var(--muted);cursor:default}
 .note.small{font-size:13px;padding:8px 10px;margin:8px 0 0}
-/* All packages (the packages embed) in a pop-up, so their answers aren't lost */
+/* All packages in a pop-up */
 .pkgdlg{width:min(1100px,96vw);height:min(88vh,1000px);display:none;flex-direction:column}
 .pkgdlg[open]{display:flex}
 .pkgdlg iframe{flex:1;width:100%;border:0;background:var(--bg)}
@@ -279,7 +276,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     <div id="cakeNotes" aria-live="polite"></div>
   </section>
 
-  <!-- Two ways in: a package (choose its flowers) or build from scratch -->
+  <!--package or build from scratch -->
   <section id="pathCard">
     <h2 id="t-pathHeading"></h2>
     <div class="paths">
@@ -289,11 +286,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
   </section>
   <div id="afterPath" hidden>
 
-  <!-- The estimate, right away -->
+  <!-- The estimate -->
   <section aria-live="polite" id="estimateCard">
     <h2 id="t-cardEstimate"></h2>
     <div id="estimate"></div>
-    <!-- Optional: email a copy (saves a Price Estimator Leads row; the Airtable automation sends the email) -->
+    <!-- email a copy via automation -->
     <div class="emailme" id="emailMe">
       <div class="namerow">
         <div><label for="leadFirst" id="t-labelLeadFirst"></label><input id="leadFirst" autocomplete="given-name"></div>
@@ -313,7 +310,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       <p class="ok" id="leadOk" hidden></p>
     </div>
   </section>
-  <!-- Flower pickers: exactly the package's counts, or anything (build from scratch) -->
+  <!-- build from scratch -->
   <section id="pickCard" hidden>
     <h2 id="pickHeading"></h2>
     <p class="hint" id="pickHint"></p>
@@ -321,7 +318,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     <div id="pickBody"></div>
   </section>
 
-  <!-- Two ways in: the name + email box moves here (after the flowers) -->
+  <!-- Email the estimate button -->
   <section id="sendCard" hidden><h2 id="t-cardSend"></h2></section>
   <div id="readyBook" class="readybook" hidden><p class="rbhead" id="t-readyHeading"></p><p id="t-readyText"></p><button type="button" class="emailmebtn" data-cta="next" id="t-readyButton"></button></div>
   <section id="included">
@@ -331,7 +328,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
   </div>
  </div>
 
- <!-- Page 2: their answers and the inquiry form -->
+ <!-- Page 2 inquiry form -->
  <div id="viewDetails" hidden>
   <section>
     <h2 id="t-summaryHeading"></h2>
