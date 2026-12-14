@@ -210,12 +210,12 @@
  "bookThanks": "Thank you! Your inquiry is on its way to me.",
  "bookHeading": "Let's hold your date",
  "bookHello": "Hi {name}!",
- "bookText": "I'd love to make the sugar flowers for your cake. Your {retainer} retainer saves your date on my calendar and goes toward your final invoice. Then I'll follow up personally with your design proposal and final quote.",
+ "bookText": "I'd love to make the sugar flowers for your cake. Your {retainer} retainer saves your date on my calendar and goes toward your final invoice.",
  "bookTooSoon": "Your date is coming up soon, so let's chat first to make sure I can fit you in.",
- "bookDateLabel": "Your date",
+ "bookDateLabel": "Your wedding",
  "bookPackageLabel": "Your package",
- "bookRetainerLabel": "Retainer",
- "bookButton": "Pay the {retainer} retainer",
+ "bookRetainerLabel": "Today's payment",
+ "bookButton": "Pay Your {retainer} Retainer to Secure Your Date",
  "bookAgree": "By paying now you agree to my {terms}.",
  "bookTermsLink": "terms and conditions",
  "bookNotYet": "Not ready yet? That's okay. I'll be in touch with your design proposal, and you can come back to this page anytime.",
@@ -225,5 +225,60 @@
  "readyLater": "Maybe later",
  "seeAllPackagesSub": "Photos, flower counts and what's included",
  "guideHeading": "Is this package right for you?",
- "bookStartOver": "← Start a new estimate"
+ "bookStartOver": "← Start a new estimate",
+ "bookStepsHeading": "What happens next",
+ "bookYouAreHere": "📍 You are here",
+ "bookCallText": "Questions before you book? I'm happy to talk it through, by phone or video.",
+ "bookSteps": [
+  {
+   "title": "Get your estimate",
+   "text": "Your package and flowers, emailed to you."
+  },
+  {
+   "title": "Tell me about your cake",
+   "text": "Your colors, vision and inspiration photos."
+  },
+  {
+   "title": "Hold your date",
+   "text": "Pay your $150 retainer on my booking form. It goes toward your final invoice."
+  },
+  {
+   "title": "Let's dream it up together",
+   "text": "Over a short questionnaire, a call or a video chat, we'll talk colors, flowers and all the little details that make your cake feel like you."
+  },
+  {
+   "title": "It's official: your design proposal",
+   "text": "Your final design, quote and contract in one place. Sign, choose a payment plan, and I get to work! Paid in full 2 months before the wedding."
+  },
+  {
+   "title": "I make your flowers",
+   "text": "Petal by petal in my Tampa studio, usually 6 to 8 weeks before the wedding, with sneak peek photos so you can approve the colors."
+  },
+  {
+   "title": "Packaged with care and shipped to you!",
+   "text": "Snuggled in plenty of padding, fully insured and covered by my Delicate-but-Durable Shipping Promise, with care instructions inside."
+  }
+ ],
+ "bookPhotos": [
+  {
+   "src": "photos/book/design-sketch.webp",
+   "alt": "Kelsie sketching a sugar flower design beside a watercolor of the palette"
+  },
+  {
+   "src": "photos/book/shaping-petals.webp",
+   "alt": "Hands shaping a gumpaste petal with a sculpting tool"
+  },
+  {
+   "src": "photos/book/placing-flowers.webp",
+   "alt": "Kelsie placing sugar flowers on a tiered wedding cake"
+  },
+  {
+   "src": "photos/book/finished-cake.webp",
+   "alt": "A three tier white cake with a cascade of colorful sugar flowers"
+  },
+  {
+   "src": "photos/book/packed-with-care.webp",
+   "alt": "A box of sugar flowers nestled in crinkle paper, ready to ship"
+  }
+ ]
 }

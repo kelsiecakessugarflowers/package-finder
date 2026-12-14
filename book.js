@@ -11,20 +11,40 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   const tooSoon = days !== null && days < (B.minDays || 30), canPay = !!B.url && !tooSoon;
   const dateLong = date ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'}) : '';
   const terms = `<a href="${esc(D.legal.termsUrl)}" target="_blank" rel="noopener">${esc(t('bookTermsLink'))}</a>`;
+  const fromInquiry = q.get('from') === 'inquiry';
+  const photos = Array.isArray(T.bookPhotos) ? T.bookPhotos : [];
+  // What happens next: steps 1 and 2 show as done only when they've just sent the inquiry; step 3 is always "you are here"
+  const steps = (Array.isArray(T.bookSteps) ? T.bookSteps : []).map((st, i) => {
+    const cls = i < 2 && fromInquiry ? 'done' : i === 2 ? 'here' : 'next';
+    return `<li class="${cls}"><div class="rail"><span class="dot">${cls === 'done' ? '✓' : i + 1}</span><span class="line"></span></div>
+      <div><b>${esc(st.title)}</b>${cls === 'here' ? `<span class="pill">${esc(t('bookYouAreHere'))}</span>` : ''}<p>${esc(st.text)}</p></div></li>`;
+  }).join('');
   document.getElementById('main').innerHTML = `
-    ${q.get('from') === 'inquiry' ? `<p class="thanks">${esc(t('bookThanks', v))}</p>` : ''}
-    <section>
-      <h1>${esc(t('bookHeading'))}</h1>
-      ${name ? `<p class="hello">${esc(t('bookHello', v))}</p>` : ''}
+    ${fromInquiry ? `<p class="thanks">✓ ${esc(t('bookThanks', v))}</p>` : ''}
+    <section class="card">
+      <div><h1>${esc(t('bookHeading'))}</h1>${name ? `<p class="hello">${esc(t('bookHello', v))}</p>` : ''}</div>
+      ${photos.length ? `<div class="show">${photos.map((ph, i) => `<img src="${esc(ph.src)}" alt="${esc(ph.alt || '')}"${i ? ' loading="lazy"' : ''} class="${i ? '' : 'on'}">`).join('')}</div>
+        ${photos.length > 1 ? `<div class="dots" aria-hidden="true">${photos.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}` : ''}
       <p>${esc(t(tooSoon ? 'bookTooSoon' : 'bookText', v))}</p>
-      ${date || pkg ? `<dl>${date ? `<dt>${esc(t('bookDateLabel'))}</dt><dd>${esc(dateLong)}</dd>` : ''}${pkg ? `<dt>${esc(t('bookPackageLabel'))}</dt><dd>${esc(pkg)}</dd>` : ''}${canPay ? `<dt>${esc(t('bookRetainerLabel'))}</dt><dd>${esc(money)}</dd>` : ''}</dl>` : ''}
+      ${date || pkg || canPay ? `<dl>${date ? `<dt>${esc(t('bookDateLabel'))}</dt><dd>${esc(dateLong)}</dd>` : ''}${pkg ? `<dt>${esc(t('bookPackageLabel'))}</dt><dd>${esc(pkg)}</dd>` : ''}${canPay ? `<dt>${esc(t('bookRetainerLabel'))}</dt><dd>${esc(money)}</dd>` : ''}</dl>` : ''}
       ${canPay ? `<a class="pay" href="${esc(B.url)}" target="_blank" rel="noopener" id="payBtn">${esc(t('bookButton', v))}</a>
         <p class="agree">${esc(t('bookAgree')).replace('{terms}', terms)}</p>
         <p class="small">${esc(t('bookNotYet'))}</p>`
       : `<a class="pay" href="${esc(D.callUrl)}" target="_blank" rel="noopener">${esc(t('bookCall'))}</a>`}
+    </section>
+    ${steps ? `<section class="steps"><h2>${esc(t('bookStepsHeading'))}</h2><ol>${steps}</ol></section>` : ''}
+    <section class="call">
+      <div class="callrow"><img src="photos/book/kelsie-portrait.webp" alt="Kelsie" loading="lazy"><p>${esc(t('bookCallText'))}</p></div>
+      ${canPay ? `<a class="pay alt" href="${esc(D.callUrl)}" target="_blank" rel="noopener">${esc(t('bookCall'))}</a>` : ''}
       <p class="sign">${esc(t('bookSignoff'))}</p>
     </section>
-    <p class="again"><a href="./">${esc(t('bookStartOver'))}</a></p>`;   // back to a fresh estimate
+    <p class="again"><a href="./">${esc(t('bookStartOver'))}</a></p>`;
+  // Slow crossfade through the photos (5 seconds each); stays on the first one for people who ask for less motion
+  const imgs = [...document.querySelectorAll('.show img')], dots = [...document.querySelectorAll('.dots span')];
+  if (imgs.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let n = 0;
+    setInterval(() => { imgs[n].classList.remove('on'); dots[n]?.classList.remove('on'); n = (n + 1) % imgs.length; imgs[n].classList.add('on'); dots[n]?.classList.add('on'); }, 5000);
+  }
   document.getElementById('footer').innerHTML = `<img src="logo-alt.svg" alt="Sugar Flowers by Kelsie Cakes">© ${new Date().getFullYear()} ${esc(D.legal.owner)} · <a href="${esc(D.legal.termsUrl)}">${esc(t('footerTerms'))}</a> · <a href="${esc(D.legal.privacyUrl)}">${esc(t('footerPrivacy'))}</a>`;
   if (D.gtmId) { window.dataLayer = window.dataLayer || []; dataLayer.push({event: 'booking_view', can_pay: canPay});
     document.getElementById('payBtn')?.addEventListener('click', () => dataLayer.push({event: 'booking_pay_click'})); }
