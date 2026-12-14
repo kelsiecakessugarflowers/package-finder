@@ -201,5 +201,7 @@
  "buildLimitNote": "We can estimate up to {perFlower} of one flower and {total} flowers in all online. For a bigger design, choose a package or chat with Kelsie about what's possible.",
  "buildLimitCall": "Book a call",
  "tagPopular": "🌟 Popular",
- "flowerDlgTitle": "Add a flower"
+ "flowerDlgTitle": "Add a flower",
+ "cardSend": "Your Details",
+ "progressLabel": "{n}% complete"
 }

@@ -17,6 +17,11 @@ body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 var(--kc-fon
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
 header{display:flex;justify-content:center}
 header .logo{height:58px;width:auto;display:block}
+/* Completion bar along the bottom of the header */
+.progress{position:absolute;left:0;right:0;bottom:-1px}
+.pbar{height:4px;background:var(--line)}
+.pbar i{display:block;height:100%;width:0;background:var(--kc-sage-deep,#6B7A64);transition:width .3s}
+#ptext{position:absolute;right:12px;bottom:8px;font-size:11px;letter-spacing:.04em;color:var(--muted)}
 h1.title{font-family:var(--kc-font-heading);font-weight:600;color:var(--ink);font-size:25px;line-height:1.25;margin:8px 2px 6px;text-align:center}
 footer{text-align:center;padding:8px 16px 24px;color:var(--muted);font-size:12px}
 footer img{width:220px;height:auto;display:block;margin:0 auto 10px}
@@ -204,7 +209,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 </style>
 </head>
 <body>
-<header><img class="logo" src="logo-main.svg" alt="Sugar Flowers by Kelsie Cakes"></header>
+<header><img class="logo" src="logo-main.svg" alt="Sugar Flowers by Kelsie Cakes">
+ <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><div class="pbar"><i id="pfill"></i></div><span id="ptext"></span></div></header>
 <main>
  <div id="viewEstimate">
   <h1 class="title" id="t-title"></h1>
@@ -280,7 +286,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
   </section>
 
   <!-- Two ways in: the name + email box moves here (after the flowers) -->
-  <section id="sendCard" hidden></section>
+  <section id="sendCard" hidden><h2 id="t-cardSend"></h2></section>
   <section id="included">
     <h2 id="t-cardIncluded"></h2>
     <div id="includedBody"></div>

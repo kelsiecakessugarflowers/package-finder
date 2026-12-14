@@ -378,6 +378,20 @@ function render() {
   else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }
   $('#t-cardEstimate').textContent = t(build && t('cardEstimateBuild') ? 'cardEstimateBuild' : listMode && t('cardEstimatePackages') ? 'cardEstimatePackages' : 'cardEstimate');
   if (view === 'details') renderSummary();
+  updateProgress();
+}
+// Completion bar under the header: each answer counts one step (cake questions, how to start, flowers, name and email, sending it)
+function updateProgress() {
+  const box = $('#progress'); if (!box) return;
+  box.hidden = !pathsOn;
+  if (!pathsOn) return;
+  const build = st.path === 'build', p = st.path === 'package' && D.packages.find(x => x.name === lastPkgName);
+  const steps = [st.eventType, st.role, st.date, st.size, st.style !== null, st.budget || build, st.path,
+    build ? stems() > 0 : st.path === 'package' && (st.later || (p && pkgComplete(p))),
+    val('leadFirst'), val('leadLast'), /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('leadEmail')), !!leadEmail];   // last step: estimate sent
+  const pct = leadEmail ? 100 : Math.round(100 * steps.filter(Boolean).length / steps.length);
+  $('#pfill').style.width = pct + '%'; $('#ptext').textContent = t('progressLabel', {n: pct});
+  box.setAttribute('aria-valuenow', pct);
 }
 
 let lastResult = '';
@@ -442,7 +456,7 @@ document.addEventListener('click', e => {
 });
 
 // Flower pickers: search as they type; results stay open until they click elsewhere
-document.addEventListener('input', e => { if (e.target.id === 'flowerSearch') renderFlowerList(); });
+document.addEventListener('input', e => { if (e.target.id === 'flowerSearch') renderFlowerList(); if (/^lead(First|Last|Email)$/.test(e.target.id)) updateProgress(); });
 document.addEventListener('change', e => { if (e.target.id === 'pickLater') { st.later = e.target.checked; track('estimator_change', {field: 'flowers_later', value: st.later ? 'yes' : 'no'}); render(); } });
 
 // Clear a highlight as soon as the field is filled in
