@@ -395,6 +395,12 @@ function updateProgress() {
   const box = $('#progress'); if (!box) return;
   box.hidden = !pathsOn;
   if (!pathsOn) return;
+  if (view === 'details') {   // the inquiry form counts its own required answers
+    const f = [val('first'), val('last'), /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')), val('phone'), val('referral'), $('#allergen').checked];
+    const pct = Math.round(100 * f.filter(Boolean).length / (f.length + 1));   // the last step is sending it
+    $('#pfill').style.width = pct + '%'; $('#ptext').textContent = t('progressLabel', {n: pct}); box.setAttribute('aria-valuenow', pct);
+    return;
+  }
   const build = st.path === 'build', p = st.path === 'package' && D.packages.find(x => x.name === lastPkgName);
   const steps = [st.eventType, st.role, st.date, st.size, st.style !== null, st.budget || build, st.path,
     build ? stems() > 0 : st.path === 'package' && (st.later || (p && pkgComplete(p))),
@@ -467,7 +473,8 @@ document.addEventListener('click', e => {
 });
 
 // Flower pickers: search as they type; results stay open until they click elsewhere
-document.addEventListener('input', e => { if (e.target.id === 'flowerSearch') renderFlowerList(); if (/^lead(First|Last|Email)$/.test(e.target.id)) updateProgress(); });
+document.addEventListener('input', e => { if (e.target.id === 'flowerSearch') renderFlowerList(); if (/^(lead(First|Last|Email)|first|last|email|phone)$/.test(e.target.id)) updateProgress(); });
+document.addEventListener('change', e => { if (['referral', 'allergen'].includes(e.target.id)) updateProgress(); });
 document.addEventListener('change', e => { if (e.target.id === 'pickLater') { st.later = e.target.checked; track('estimator_change', {field: 'flowers_later', value: st.later ? 'yes' : 'no'}); render(); } });
 
 // Clear a highlight as soon as the field is filled in
@@ -529,7 +536,8 @@ function showView(v) {
   $('#details').hidden = !(direct || emailMode);   // Fillout mode: the bar button opens the Fillout form instead
   render(); window.scrollTo(0, 0);
 }
-function go(v) { history.pushState({view: v}, ''); showView(v); }
+// The inquiry form gets its own address (/inquire), so it reads as its own page and shows up on its own in analytics
+function go(v) { history.pushState({view: v}, '', (v === 'details' ? 'inquire' : './') + location.search); showView(v); }
 // Bottom bar on the first page: check the questions, then the inquiry page
 function goNext() {
   document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
@@ -703,6 +711,6 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   if (pathsOn) $('#sendCard').append($('#emailMe'), $('#readyBook'));   // the name + email box comes after the flowers
   const qp = q.get('path'); st.path = !pathsOn ? 'package' : ['package', 'build'].includes(qp) ? qp : (occ || bud || qs || qy) ? 'package' : '';
   render();
-  history.replaceState({view: 'cake'}, ''); showView('cake'); track('estimator_view');
+  history.replaceState({view: 'cake'}, '', location.pathname.endsWith('/inquire') ? './' + location.search : location.href); showView('cake');   // a reloaded /inquire starts over (its answers aren't kept) track('estimator_view');
   loadTurnstile('#tsLead', tok => { tsLeadToken = tok; });
 });

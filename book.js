@@ -28,3 +28,31 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   if (D.gtmId) { window.dataLayer = window.dataLayer || []; dataLayer.push({event: 'booking_view', can_pay: canPay});
     document.getElementById('payBtn')?.addEventListener('click', () => dataLayer.push({event: 'booking_pay_click'})); }
 });
+
+// A little confetti in the brand colors when someone lands here right after sending their inquiry
+// (skipped for people who ask their device for less motion)
+(function confetti() {
+  if (new URLSearchParams(location.search).get('from') !== 'inquiry' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'), x = c.getContext('2d'), dpr = devicePixelRatio || 1;
+  c.setAttribute('aria-hidden', 'true');
+  c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';
+  document.body.appendChild(c);
+  const W = c.width = innerWidth * dpr, H = c.height = innerHeight * dpr;
+  const colors = ['#492C38', '#6B4A5E', '#9F748A', '#efe5ea', '#EFC866', '#819379', '#E8F0F1'];
+  const bits = Array.from({length: 140}, () => ({
+    x: W / 2 + (Math.random() - .5) * W * .3, y: H * .35, vx: (Math.random() - .5) * 14 * dpr, vy: (-Math.random() * 13 - 4) * dpr,
+    w: (5 + Math.random() * 6) * dpr, h: (8 + Math.random() * 8) * dpr, r: Math.random() * 6, vr: (Math.random() - .5) * .3,
+    col: colors[Math.floor(Math.random() * colors.length)], round: Math.random() < .3,
+  }));
+  const start = performance.now();
+  (function frame(now) {
+    const t = now - start; x.clearRect(0, 0, W, H); x.globalAlpha = Math.max(0, Math.min(1, (3200 - t) / 800));
+    for (const b of bits) {
+      b.vy += .32 * dpr; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+      x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.col;
+      if (b.round) { x.beginPath(); x.arc(0, 0, b.w / 2, 0, 7); x.fill(); } else x.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r * 2)) + 2);
+      x.restore();
+    }
+    if (t < 3200) requestAnimationFrame(frame); else c.remove();
+  })(start);
+})();
