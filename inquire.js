@@ -45,7 +45,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   $('#referral').innerHTML = opts(D.inquiry.referralOptions);
   $('#bizState').innerHTML = opts([...US_STATES, t('outsideUS')]);
   $('#proFields').hidden = !H.isPro;
-  $('#submitBtn').textContent = t('barSend'); $('#barCta').textContent = t('barSend');
+  $('#submitBtn').textContent = t('barSend');
   $('#footer').innerHTML = `<img src="logo-alt.svg" alt="Sugar Flowers by Kelsie Cakes">© ${new Date().getFullYear()} ${esc(D.legal.owner)} · <a href="${esc(D.legal.termsUrl)}">${esc(t('footerTerms'))}</a> · <a href="${esc(D.legal.privacyUrl)}">${esc(t('footerPrivacy'))}</a>`;
 
   // About your design: their answers, then the flowers and estimate
@@ -58,7 +58,6 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   if (q.price) rows.push(['sumEstimate', esc(money(q.price)), true, 'est']);
   $('#summary').innerHTML = rows.map(([k, v, html, cls]) => `<dt>${esc(t(k).replace(/:\s*$/, ''))}</dt><dd${cls ? ` class="${cls}"` : ''}>${html === true ? v : esc(v)}</dd>`).join('');
   $('#quoteSum').innerHTML = q.price && t('noteFinal') ? `<p class="qsfinal">${esc(t('noteFinal'))}</p>` : '';
-  $('#barPrice').innerHTML = q.price ? `<span class="from">${esc(t('sumEstimate'))}</span>${esc(money(q.price))}<small>${esc(q.name || '')}</small>` : `<small>${esc(q.name || '')}</small>`;
 
   // What they already typed in the estimator
   const c = H.contact || {};
@@ -138,7 +137,7 @@ async function submit() {
   const err = $('#formErr');
   if (bad.length) { err.textContent = t('missing'); err.hidden = false; (document.querySelector('.bad') || $('#details')).scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
   if (D.inquiry.turnstileSiteKey && !H.lead && !tsToken) { err.textContent = t('verifyHuman') || t('missing'); err.hidden = false; $('#tsInquiry').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
-  const btns = [$('#submitBtn'), $('#barCta')]; btns.forEach(b => { b.textContent = t('sending'); b.setAttribute('aria-disabled', 'true'); }); $('#submitBtn').disabled = true; err.hidden = true;
+  const btns = [$('#submitBtn')]; btns.forEach(b => { b.textContent = t('sending'); b.setAttribute('aria-disabled', 'true'); }); $('#submitBtn').disabled = true; err.hidden = true;
   try {
     const resale = document.querySelector('[name=resale]:checked')?.value || '';
     const body = {...(H.payload || {}), ...req, pronouns: val('pronouns'), palette: val('palette'), vision: val('vision'), allergen: true, lead: H.lead || '', turnstile: tsToken,
@@ -156,7 +155,7 @@ async function submit() {
     if (D.booking?.url) { location.href = `book?${new URLSearchParams({name: req.first, date: H.payload?.eventDate || '', pkg: H.payload?.packageName || '', from: 'inquiry'})}`; return; }
     if (D.thanksUrl) { location.href = D.thanksUrl; return; }
     $('main').innerHTML = `<section class="thanks"><h2>${esc(t('thanksHeading'))}</h2><p>${esc(t('thanksText'))}</p><p>${esc(t('thanksSignoff'))}</p></section>`;
-    document.querySelector('.bar').remove();
+    document.querySelector('.bar')?.remove();
   } catch (e2) {
     err.textContent = t('sendError'); err.hidden = false; btns.forEach(b => { b.textContent = t('barSend'); b.removeAttribute('aria-disabled'); }); $('#submitBtn').disabled = false;
     if (window.turnstile?.reset && tsWidgets['#tsInquiry']) window.turnstile.reset(tsWidgets['#tsInquiry']); tsToken = '';
