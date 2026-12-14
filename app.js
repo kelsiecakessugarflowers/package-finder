@@ -176,7 +176,8 @@ function renderQuoteSum(build, pkg) {
   const price = build ? buildTotalNow : priceFor({price: pkg.price + upgradesTotal()});
   box.innerHTML = `<p class="qsname">${esc(build ? t('buildName') : pkg.name)}</p>
     <ul>${[...lines, ...extras].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-    ${price ? `<p class="qsprice">${esc(t('sumEstimate'))} <b>${esc(priceText(price))}</b></p>` : ''}`;
+    ${price ? `<p class="qsprice">${esc(t('sumEstimate'))} <b>${esc(money(price))}</b></p>` : ''}
+    ${t('noteFinal') ? `<p class="qsfinal">${esc(t('noteFinal'))}</p>` : ''}`;
 }
 const colorNote = () => t('pickColorNote') ? `<p class="note small colornote">${esc(t('pickColorNote'))}</p>` : '';   // below the last flower section
 function renderPicker(p) {
@@ -341,7 +342,6 @@ function render() {
       <p class="price">${esc(priceText(buildTotalNow))}</p>
       <p class="muted small" style="margin:2px 0 0">${esc(t('buildIncludes'))}</p></div></div>
       ${notes.join('')}
-      <p class="note">${esc(t('noteRetainer'))}</p>
       <p class="muted">${esc(t('noteFinal'))}</p>` : `<p class="muted" style="margin:0">${esc(t('buildEmpty'))}</p>` + notes.join('');
     bar.innerHTML = buildTotalNow ? `${priceStack(buildTotalNow)}<small>${esc(t('buildName'))}</small>` : `<small style="white-space:normal">${esc(t('buildEmpty'))}</small>`;
   } else if (!p) {
@@ -384,7 +384,6 @@ function render() {
       ${listMode ? `${acc('morepk', t('otherPackagesToggle') || t('seeAllPackages'))}${pkgList}</details>` : ''}
       ${notes.join('')}
       ${premiumNote}
-      ${direct ? '' : `<p class="note">${esc(t('noteRetainer'))}</p>`}
       <p class="muted">${esc(t('noteFinal'))}</p>
       `;
     bar.innerHTML = `${priceStack(price)}<small>${esc(p.name)}</small>`;
