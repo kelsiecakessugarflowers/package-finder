@@ -368,12 +368,12 @@ function render() {
       <span class="tag ${p === sug ? 'star' : 'sel'}">${esc(t(p === sug ? 'tagRecommended' : 'tagSelected'))}</span>${isPro() ? ` <span class="tag info">${esc(t('tagPro'))}</span>` : ''} ${tags(p)}
       <p class="pkgname">${esc(p.name)}</p>
       ${st.size ? `<p class="muted" style="margin:2px 0 0">${esc(t('forYour', {cake}))}</p>` : ''}
-      <p class="price">${esc(priceText(price))}</p></div></div>
+      <p class="price">${t('startingAt') ? `<small>${esc(t('startingAt'))}</small>` : ''}${esc(money(price))}</p></div></div>
       ${budgetNote}
       ${upg && t('noteUpgrades') ? `<p class="note">${esc(t('noteUpgrades', {amount: money(upg)}))}</p>` : ''}
-      ${guide.length ? `<p class="sub">${esc(t('guideHeading') || t('guideBestFor'))}</p><dl class="guide">${guide.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
-      ${incl.length ? `<p class="sub">${esc(t('includes'))}</p><ul class="inc">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
+      ${guide.length ? `<p class="sub">${esc(t('guideHeading') || t('guideBestFor'))}</p>${guide.map(([k, v]) => `<p class="for"><b>${esc(t(k))}:</b> ${esc(v)}</p>`).join('')}` : ''}
+      ${incl.length ? `<p class="sub">${esc(t('includes'))}</p><ul class="inc ticks">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc ticks plus">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
       ${others.length ? `<p class="sub">${esc(t(othersKey, {size: size1}))}</p>` + others.map(o => { const oi = (D.packageImages || {})[o.name];
         return `<button type="button" class="pkg" data-pkg="${esc(o.name)}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${o === sug ? ` <span class="tag star">${esc(t('tagRecommended'))}</span>` : ''}${o.tags?.length ? ' ' + tags(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${priceStack(priceFor(o))}</span></button>`; }).join('') : ''}
       ${!listMode && t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages">${esc(t('seeAllPackages'))}</a>` : ''}

@@ -246,3 +246,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 #quickSlot .emailme{margin-top:14px}
 .quickafter{margin-top:12px}
 #summary+.quotesum{margin-top:10px}
+
+/* Package details: same look as the packages page (packages.html) */
+.est .price{font-family:var(--kc-font-heading);font-weight:500;font-size:24px;color:var(--ink);margin:4px 0 2px}
+.est .price small{font-family:var(--kc-font-body);font-size:12px;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+.for{font-size:15px;margin:0 0 6px}
+.for b{color:var(--muted);font-weight:600}
+ul.ticks{list-style:none;padding:0;margin:4px 0 0}
+ul.ticks li{position:relative;padding-left:24px;margin:4px 0}
+ul.ticks li::before{content:"";position:absolute;left:0;top:.3em;width:15px;height:15px;border-radius:50%;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.5L12 5.4' fill='none' stroke='%236B4A5E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat}
+ul.ticks.plus li::before{content:"+";background:none;color:var(--muted);font-weight:700;top:0;width:auto;height:auto}
+ul.ticks .tierline{display:block}
