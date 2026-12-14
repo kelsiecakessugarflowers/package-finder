@@ -218,7 +218,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .namerow input{width:100%}
 .emailrow{display:flex;gap:8px}
 .emailrow input{flex:1;min-width:0}
-.emailrow button{flex:0 0 auto;background:var(--accent);border-color:var(--accent);color:var(--kc-white);font-weight:600}
+.emailrow button{flex:0 0 auto;background:var(--accent);border-color:var(--line);color:var(--kc-white);font-weight:400}
 /* confirmation */
 .emailme .ok{margin:12px 0 0;padding:10px 12px;background:var(--kc-mist,#E8F0F1);border-left:3px solid var(--kc-teal,#03373E);color:var(--kc-teal,#03373E);font-size:15px;font-weight:600}
 .emailme .ok::before{content:'✓ '}
