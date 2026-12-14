@@ -193,6 +193,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .readybook .emailmebtn,.readypop .emailmebtn{background:var(--ink);border-color:var(--ink)}
 /* The same step as a pop-up the moment the estimate is sent */
 #readyDlg{margin:auto auto 0;width:100vw;max-width:560px}
+@media (min-width:641px){#readyDlg{margin:auto;width:min(520px,92vw)}#readyDlg .readypop{padding-bottom:20px}}   /* phones: slides up from the bottom; bigger screens: centered */
 .readypop{padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 .readypop p{margin:0 0 8px}
 .readypop .rbhead{font-family:var(--kc-font-heading);font-size:24px;color:var(--ink);margin-bottom:6px}
