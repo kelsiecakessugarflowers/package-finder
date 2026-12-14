@@ -174,7 +174,7 @@
  "buildCount": "{n} flowers",
  "buildEmpty": "Add flowers to see your estimate.",
  "cardEstimateBuild": "Your Pricing Estimate",
- "noteUpgrades": "Includes {amount} for your Premium flowers.",
+ "noteUpgrades": "",
  "cardEstimatePackages": "Choose Your Package",
  "tagFitsSize": "Fits your cake size",
  "tagInBudget": "Within your budget",

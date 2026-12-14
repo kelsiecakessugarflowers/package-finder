@@ -361,7 +361,7 @@ function render() {
       ${st.size ? `<p class="muted" style="margin:2px 0 0">${esc(t('forYour', {cake}))}</p>` : ''}
       <p class="price">${esc(priceText(price))}</p></div></div>
       ${budgetNote}
-      ${upg ? `<p class="note">${esc(t('noteUpgrades', {amount: money(upg)}))}</p>` : ''}
+      ${upg && t('noteUpgrades') ? `<p class="note">${esc(t('noteUpgrades', {amount: money(upg)}))}</p>` : ''}
       ${guide.length ? `${acc('guide', t('guideHeading') || t('guideBestFor'))}<dl class="guide">${guide.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>` : ''}
       ${incl.length ? `${acc('incl', t('includes'))}<ul class="inc">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
       ${adds.length ? `${acc('adds', t('addonsHeading'))}<ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul></details>` : ''}
