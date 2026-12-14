@@ -56,7 +56,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   if ((q.lines || []).length) rows.push(['sumFlowers', q.lines.join('\n')]);
   if (q.name && extras.length) rows.push(['sumIncluded', extras.join('\n')]);
   if (q.price) rows.push(['sumEstimate', money(q.price), '', 'est']);
-  $('#summary').innerHTML = rows.map(([k, v, img, cls]) => `<dt>${esc(t(k).replace(/:\s*$/, ''))}</dt><dd${cls ? ` class="${cls}"` : ''}>${img ? `<img src="${esc(img)}" alt="">` : ''}${esc(v)}</dd>`).join('');
+  $('#summary').innerHTML = rows.map(([k, v, img, cls]) => `<dt>${esc(t(k).replace(/:\s*$/, ''))}</dt><dd${cls ? ` class="${cls}"` : ''}>${esc(v)}</dd>`).join('');
   $('#quoteSum').innerHTML = q.price && t('noteFinal') ? `<p class="qsfinal">${esc(t('noteFinal'))}</p>` : '';
   $('#barPrice').innerHTML = q.price ? `<span class="from">${esc(t('sumEstimate'))}</span>${esc(money(q.price))}<small>${esc(q.name || '')}</small>` : `<small>${esc(q.name || '')}</small>`;
 
