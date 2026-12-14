@@ -174,8 +174,6 @@ export default {
       try { return await inquiry(request, env, ctx); }
       catch (e) { console.error('whatishappening - inquiry failed', e && e.stack || e); return json({ok: false, error: 'server'}, 500); }
     }
-    // /inquire is the estimator's inquiry form page: the same page, opened on the form (app.js)
-    if (url.pathname === '/inquire') return env.ASSETS.fetch(new Request(new URL('/' + url.search, url), request));
     return env.ASSETS.fetch(request);
   },
 };

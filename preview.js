@@ -8,7 +8,7 @@ const FRAMES = [
   ['Select a package', 'Flowers filled in', './?demo=package'],
   ['Build from scratch', '3 flowers picked', './?demo=build'],
   ['Estimate sent', 'Ready to book pop-up', './?demo=sent'],
-  ['Inquiry form', '/inquire', './?demo=inquire'],
+  ['Inquiry form', '/inquire (inquire.html)', 'inquire?demo=1'],
   ['Hold your date', 'Right after the inquiry', `book?name=Jess&date=${later}&pkg=The%20Florian&from=inquiry`],
   ['Hold your date', 'A link you send by hand', `book?name=Jess&date=${later}`],
   ['Hold your date', 'Date too soon to pay', `book?name=Jess&date=${soon}`],

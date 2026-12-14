@@ -6,11 +6,8 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, 
 const st = {role: '', eventType: '', date: '', size: '', style: null, budget: '', pkg: '', path: '', later: false};   // path: 'package' | 'build'
 let dateTouched = false;   // true once they've picked a date (the field starts blank)
 let D, T, direct = false, emailMode = false, anyway = false, tsToken = '', view = 'cake';
-// Pages: 'cake' (questions + email, which unlocks the estimate) -> 'details' (estimate, what's included, rest of the inquiry)
+// The inquiry form is its own page now: inquire.html / inquire.js (handed over in goDetails)
 let leadEmail = '', leadFirst = '', leadLast = '', leadToken = '', tsLeadToken = '';
-const photos = [];
-let resaleFile = null;   // {name, type, data}
-const US_STATES = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');   // {name, type, data (base64), url (preview)}
 // Copy lives in data.json "copy"; {placeholders} are filled here
 // Copy lives in copy.json (edit it right in GitHub); {placeholders} are filled here.
 // {event} / {Event} follow the occasion they pick: "wedding", "birthday", "holiday party" (or "event" until they choose).
@@ -228,12 +225,9 @@ function renderStatic() {
   $('#tiles').innerHTML = D.styles.map(x => `<button type="button" class="tile" data-style="${esc(x)}"><img src="photos/${slug(x)}.jpg" alt="" loading="lazy"><span>${esc(x)}</span></button>`).join('')
     + `<button type="button" class="tile" data-style=""><img src="photos/not-sure-yet.jpg" alt="" loading="lazy"><span>${esc(t('styleNotSure'))}</span></button>`;
   $('#budget').innerHTML = opts(D.budgets);
-  $('#referral').innerHTML = opts(D.inquiry.referralOptions);
   $('#eventType').innerHTML = opts(D.eventTypes);
   $('#eventOther').placeholder = t('eventOtherPlaceholder');
   $('#leadNotes').placeholder = t('leadNotesPlaceholder');
-  $('#bizState').innerHTML = opts([...US_STATES, t('outsideUS')]);
-  $('#photosHint').textContent = t('photosHint', {max: D.inquiry.maxPhotos});
   // What's included: the proposal's photo cards (data.json "included")
   const inc = D.included || {}, altOf = u => decodeURIComponent(u.split('/').pop()).replace(/^[0-9a-f]{20,}_/, '').replace(/\.\w+$/, '').replace(/[_-]+/g, ' ');
   // One swipeable row of the proposal's photo cards (each has its caption on it); headings only if copy.json has them
@@ -326,11 +320,9 @@ function render() {
   const hv = {minPrice: lowest ? money(lowest) : '', sizeMinPrice: cheapestFit ? money(priceFor(cheapestFit)) : '',
     minWeeks: D.leadTime.minimumWeeks, rushWeeks: D.leadTime.rushWeeks};
   ['Role', 'EventType', 'Date', 'Size', 'Style', 'Budget'].forEach(k => { const h = $('#hint' + k); h.textContent = t('hint' + k, hv); h.hidden = !h.textContent; });   // an empty hint in copy.json hides its line
-  $('#retainerNote').textContent = t('noteRetainer');
   // Email mode
   $('#emailMe').hidden = !((build ? buildTotalNow > 0 : p) && !shop) && !(emailMode && anyway);
   $('#sendCard').hidden = !pathsOn || $('#emailMe').hidden; if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
-  if (!$('#submitBtn').disabled) $('#submitBtn').textContent = t('barSend');   // a submit button at the end of the form too
   $('#allPkTop').hidden = !t('seeAllPackages'); $('#allPkTop').textContent = t('seeAllPackages');
   renderQuoteSum(build, listMode ? D.packages.find(x => x.name === lastPkgName) : null);
 
@@ -404,7 +396,6 @@ function render() {
   else if (direct || emailMode) { cta.textContent = t('barSend'); cta.href = '#'; cta.dataset.cta = 'send'; }
   else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }
   $('#t-cardEstimate').textContent = t(build && t('cardEstimateBuild') ? 'cardEstimateBuild' : listMode && t('cardEstimatePackages') ? 'cardEstimatePackages' : 'cardEstimate');
-  if (view === 'details') renderSummary();
   updateProgress(); setHdr(); saveState();
 }
 // Completion bar under the heade
@@ -425,8 +416,6 @@ function restoreState() {
   $('#eventType').value = st.eventType; renderRoles(); $('#role').value = st.role; $('#date').value = st.date; $('#size').value = st.size; $('#budget').value = st.budget;
   if (x.eventOther) { $('#eventOther').value = x.eventOther; $('#eventOther').hidden = st.eventType !== 'Other'; }
   Object.entries(x.lead || {}).forEach(([k, v]) => { if (v) $('#' + k).value = v; });
-  const l = x.lead || {}; if (!val('first')) $('#first').value = l.leadFirst || ''; if (!val('last')) $('#last').value = l.leadLast || '';
-  if (!val('email')) $('#email').value = l.leadEmail || ''; if (!val('phone')) $('#phone').value = l.leadPhone || '';
   leadToken = x.leadToken || ''; render(); if (st.path === 'build') picksChanged();
   return true;
 }
@@ -434,12 +423,6 @@ function updateProgress() {
   const box = $('#progress'); if (!box) return;
   box.hidden = !pathsOn;
   if (!pathsOn) return;
-  if (view === 'details') {   // required answers on inquiry form
-    const f = [val('first'), val('last'), /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')), val('phone'), val('referral'), $('#allergen').checked];
-    const pct = Math.round(100 * f.filter(Boolean).length / (f.length + 1));   // the last step is sending it
-    $('#pfill').style.width = pct + '%'; $('#ptext').textContent = t('progressLabel', {n: pct}); box.setAttribute('aria-valuenow', pct);
-    return;
-  }
   const build = st.path === 'build', p = st.path === 'package' && D.packages.find(x => x.name === lastPkgName);
   const steps = [st.eventType, st.role, st.date, st.size, st.style !== null, st.budget || build, st.path,
     build ? stems() > 0 : st.path === 'package' && (st.later || (p && pkgComplete(p))),
@@ -505,54 +488,18 @@ document.addEventListener('click', e => {
   const action = link && link.dataset.cta;   // read once: going to the details page changes the button
   if (emailMode && ['email', 'inquiry_anyway'].includes(action)) { e.preventDefault(); if (action === 'inquiry_anyway') { anyway = true; render(); openEmailBox(); } else guideToNext(); }
   else if (['next', 'inquiry_anyway'].includes(action)) { e.preventDefault(); goNext(); }
-  else if (action === 'send') { e.preventDefault(); submitInquiry(); }
-  if (e.target.id === 'editAnswers') go('cake');
   if (e.target.closest('[data-act=emailme]')) emailMe();
-  const rm = e.target.closest('[data-rm]'); if (rm) { photos.splice(+rm.dataset.rm, 1); renderThumbs(); }
 });
 
 // Flower picker: search as they type
 document.addEventListener('input', e => { if (e.target.id === 'flowerSearch') renderFlowerList(); if (/^(lead(First|Last|Email)|first|last|email|phone)$/.test(e.target.id)) updateProgress(); if (/^lead/.test(e.target.id)) saveState(); });
-document.addEventListener('change', e => { if (['referral', 'allergen'].includes(e.target.id)) updateProgress(); });
 document.addEventListener('change', e => { if (e.target.id === 'pickLater') { st.later = e.target.checked; track('estimator_change', {field: 'flowers_later', value: st.later ? 'yes' : 'no'}); render(); } });
 
 // Clear a highlight as soon as field filled in
-document.addEventListener('change', async e => {
-  if (e.target.id === 'bizState') { $('#resaleBox').hidden = e.target.value !== 'FL'; }
-  if (e.target.name === 'resale') { $('#resaleFileBox').hidden = e.target.value !== 'Yes'; document.querySelectorAll('[name=resale]').forEach(x => x.closest('.radios').classList.remove('bad')); }
-  if (e.target.id === 'resaleFile' && e.target.files[0]) {
-    const f = e.target.files[0];
-    if (f.size > 5 * 1024 * 1024) { e.target.value = ''; resaleFile = null; return; }
-    const r = new FileReader(); r.onload = () => { resaleFile = {name: f.name, type: f.type || 'application/pdf', data: String(r.result).split(',')[1]}; }; r.readAsDataURL(f);
-  }
-});
-['input', 'change'].forEach(ev => document.addEventListener(ev, e => { e.target.classList?.remove('bad'); if (e.target.id === 'allergen') $('[data-f=allergen]').classList.remove('bad'); }));
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => { e.target.classList?.remove('bad'); }));
 
 // ---- inquiry.mode "direct", or ?direct=1 to preview ----
 const val = id => $('#' + id).value.trim();
-function renderThumbs() {
-  $('#thumbs').innerHTML = photos.map((p, i) => `<span><img src="${p.url}" alt=""><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></span>`).join('');
-}
-// Shrink photos in the browser (longest side 2000px, JPEG)
-function readPhoto(file) {
-  return new Promise(resolve => {
-    const done = (blob, type, name) => { const r = new FileReader(); r.onload = () => resolve({name, type, data: String(r.result).split(',')[1], url: URL.createObjectURL(blob)}); r.readAsDataURL(blob); };
-    const img = new Image(), src = URL.createObjectURL(file);
-    img.onload = () => {
-      const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(b => done(b, 'image/jpeg', file.name.replace(/\.\w+$/, '') + '.jpg'), 'image/jpeg', 0.85);
-    };
-    img.onerror = () => done(file, file.type || 'image/jpeg', file.name);   // e.g. HEIC on browsers that can't preview it: send as is
-    img.src = src;
-  });
-}
-document.addEventListener('change', async e => {
-  if (e.target.id !== 'photos') return;
-  for (const f of [...e.target.files]) { if (photos.length >= D.inquiry.maxPhotos) break; const p = await readPhoto(f); if (p.data.length * 0.75 <= 5 * 1024 * 1024) photos.push(p); }
-  e.target.value = ''; renderThumbs();
-});
 // Turnstile spam check: on the first page (for the email), and on the last page if it didnt work on first page
 const tsWidgets = {}, tsQueue = []; let tsScriptAdded = false;
 function loadTurnstile(sel, set) {
@@ -569,13 +516,9 @@ function loadTurnstile(sel, set) {
 const resetTurnstile = sel => { if (window.turnstile?.reset && tsWidgets[sel]) window.turnstile.reset(tsWidgets[sel]); };
 // ---- Pages ----
 function showView(v) {
-  view = v; $('#proFields').hidden = !isPro();
-  $('#viewEstimate').hidden = v !== 'cake'; $('#viewDetails').hidden = v !== 'details';
-  $('#details').hidden = !(direct || emailMode);   // Fillout mode: the bar button opens the Fillout form instead
+  view = v;
   render(); window.scrollTo(0, 0);
 }
-// The inquiry form on /inquire
-function go(v) { history.pushState({view: v}, '', (v === 'details' ? 'inquire' : './') + location.search); showView(v); }
 // Bottom bar on the first page
 function goNext() {
   document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
@@ -648,79 +591,37 @@ async function submitLead(email, first, last) {
     if (String(e.message) === 'spam') { err.textContent = t('sendError'); err.hidden = false; resetTurnstile('#tsLead'); tsLeadToken = ''; return; }
   }
   leadEmail = email; leadFirst = first; leadLast = last;
-  if (!val('email') || val('email') === leadEmail) $('#email').value = email;
-  if (!val('first')) $('#first').value = first;   // the inquiry form starts with what they typed here
-  if (!val('last')) $('#last').value = last;
-  if (!val('phone') && val('leadPhone')) $('#phone').value = val('leadPhone');
   btn.textContent = t('emailMeButton'); btn.disabled = true;   // one copy per visit
   $('#leadOk').textContent = t('emailMeDone'); $('#leadOk').hidden = false; btn.hidden = true; $('#t-emailNote').hidden = true; $('#t-leadConsent').hidden = true;
   if (emailMode) { $('#readyBook').hidden = false; $('#readyDlg').showModal(); track('estimator_ready_popup'); }   // step 2 (optional): the full inquiry form, as a pop-up and in the card
   track('estimator_lead');
   render();   // the Fillout link picks up their email
 }
+// "Reach Out to Inquire": hand everything to the inquiry page (inquire.html) in this browser tab, then go there.
+// It carries their answers (shown under About Your Design), the flowers and estimate, and whatever they typed in the
+// "Email me this estimate" box (name, email, phone, and their notes as the vision). The inquiry page sends it all on.
 function goDetails() {
-  // Whatever they typed in the "Email me this estimate" box carries over, sent or not (never over something typed here)
-  [['leadFirst', 'first'], ['leadLast', 'last'], ['leadEmail', 'email'], ['leadPhone', 'phone'], ['leadNotes', 'vision']].forEach(([from, to]) => { if (!val(to) && val(from)) $('#' + to).value = val(from); });
-  go('details');
-  if ((direct || emailMode) && !leadToken) loadTurnstile('#tsInquiry', tok => { tsToken = tok; });
+  saveState();
+  const build = st.path === 'build', pkg = !build ? D.packages.find(x => x.name === lastPkgName) || D.packages.find(x => x.name === $('.pkgname')?.textContent) : null, r = role();
+  const name = build ? t('buildName') : pkg?.name || '';
+  const estimate = build ? buildTotalNow : pkg ? priceFor({price: pkg.price + (pathsOn && st.path === 'package' ? upgradesTotal() : 0)}) : 0;
+  const lines = st.path === 'package' && st.later ? [t('sumFlowersLater')]
+    : Object.entries(livePicks()).sort(([a], [b]) => ROLES3.indexOf(FL[a]?.role) - ROLES3.indexOf(FL[b]?.role)).map(([id, n]) => `${n} ${FL[id]?.name || ''}`);
+  const dateLong = st.date ? new Date(st.date + 'T12:00:00').toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}) : '';
+  const handoff = {
+    eventType: st.eventType, isPro: isPro(), lead: leadToken,
+    rows: [['sumRole', roleLabel(r)], ['sumEvent', st.eventType === 'Other' ? val('eventOther') || 'Other' : st.eventType], ['sumDate', dateLong], ['sumSize', st.size],
+      ['sumStyle', st.style || t('styleNotSure')], ['sumBudget', build ? '' : st.budget], ['sumPackage', build ? '' : name]],
+    quote: {name, lines, price: estimate},
+    contact: {first: val('leadFirst'), last: val('leadLast'), email: val('leadEmail'), phone: val('leadPhone'), vision: val('leadNotes')},
+    payload: {role: st.role, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '', size: st.size, eventDate: st.date,
+      style: st.style || '', budget: build ? '' : st.budget, clientType: r?.clientType, roleLabel: roleLabel(r), packageId: build ? '' : pkg?.id || '',
+      packageName: build ? '' : name, estimate, path: pathsOn ? st.path : '', picks: livePicks(), later: pathsOn && st.path === 'package' && st.later, pro: isPro(),
+      utmSource: new URLSearchParams(location.search).get('utm_source') || ''},
+  };
+  try { sessionStorage.setItem('pfInquiry', JSON.stringify(handoff)); } catch (e) {}
   track('estimator_details_view');
-}
-// Opening or tapping the date field counts as confirming it, so a real date that matches the suggested Saturday still works
-addEventListener('popstate', e => { showView(e.state?.view || 'cake'); });
-function renderSummary() {
-  const name = $('.pkgname')?.textContent || '', pkg = D.packages.find(x => x.name === name);
-  const dateLong = new Date(st.date + 'T12:00:00').toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'});
-  const rows = [
-    ['sumRole', roleLabel(role())], ['sumEvent', st.eventType === 'Other' ? val('eventOther') || 'Other' : st.eventType], ['sumDate', dateLong], ['sumSize', st.size],
-    ['sumStyle', `${esc(st.style || t('styleNotSure'))}`, true],
-    ['sumBudget', st.budget], ['sumPackage', pkg ? `${esc(pkg.name)}` : '', true],
-  ].filter(r => r[1]);
-  $('#summary').innerHTML = rows.map(([k, v, html]) => `<dt>${esc(t(k))}</dt><dd>${html ? v : esc(v)}</dd>`).join('');
-  $('#editAnswers').textContent = t('editAnswers');
-}
-
-async function submitInquiry() {
-  const req = {first: val('first'), last: val('last'), email: val('email'), phone: val('phone'), referral: val('referral')};
-  const bad = Object.keys(req).filter(k => !req[k]);
-  if (req.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.email)) bad.push('email');
-  document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
-  bad.forEach(k => $('#' + k).classList.add('bad'));
-  if (!$('#allergen').checked) { bad.push('allergen'); $('[data-f=allergen]').classList.add('bad'); }
-  if (isPro()) {
-    ['bizCity', 'bizState'].forEach(k => { if (!val(k)) { bad.push(k); $('#' + k).classList.add('bad'); } });
-    if (val('bizState') === 'FL' && !document.querySelector('[name=resale]:checked')) { bad.push('resale'); $('.radios').classList.add('bad'); }
-  }
-  const err = $('#formErr');
-  if (bad.length) { err.textContent = t('missing'); err.hidden = false; (document.querySelector('.bad') || $('#details')).scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
-  if (D.inquiry.turnstileSiteKey && !leadToken && !tsToken) { err.textContent = t('verifyHuman') || t('missing'); err.hidden = false; $('#tsInquiry').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
-  const name = $('.pkgname')?.textContent || '', pkg = D.packages.find(x => x.name === name), r = role();
-  const cta = $('#barCta'); cta.textContent = t('sending'); cta.setAttribute('aria-disabled', 'true'); err.hidden = true;
-  const sb = $('#submitBtn'); sb.textContent = t('sending'); sb.disabled = true;
-  try {
-    const res = await fetch('/api/inquiry', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
-      ...req, role: st.role, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '', size: st.size, eventDate: st.date, pronouns: val('pronouns'), vision: val('vision'), style: st.style || '', budget: st.budget, palette: val('palette'),
-      clientType: r.clientType, roleLabel: roleLabel(r), packageId: st.path === 'build' ? '' : pkg?.id || '', packageName: st.path === 'build' ? '' : name,
-      estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (pathsOn && st.path === 'package' ? upgradesTotal() : 0)}) : 0,
-      path: pathsOn ? st.path : '', picks: livePicks(), later: pathsOn && st.path === 'package' && st.later, pro: isPro(),
-      utmSource: new URLSearchParams(location.search).get('utm_source') || '', allergen: true, lead: leadToken,
-      ...(isPro() ? {bizLink: val('bizLink'), bizCity: val('bizCity'), bizState: val('bizState'),
-        resale: val('bizState') === 'FL' ? (document.querySelector('[name=resale]:checked')?.value || '') : '',
-        resaleFile: val('bizState') === 'FL' && document.querySelector('[name=resale]:checked')?.value === 'Yes' ? resaleFile : null} : {}), turnstile: tsToken,
-      photos: photos.map(({name, type, data}) => ({name, type, data}))})});
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || !out.ok) throw new Error(out.error || res.status);
-    track('estimator_submit', {package: name, pricing: isPro() ? 'pro' : 'standard', photos: photos.length});
-    // Next: the "hold your date" page with the retainer (data.json booking.url).
-    const bookUrl = D.booking?.url ? `book.html?${new URLSearchParams({name: req.first, date: st.date, pkg: st.path === 'build' ? '' : name, from: 'inquiry'})}` : '';
-    try { sessionStorage.removeItem('pfState'); stateReady = false; } catch (e3) {}   // sent: a new estimate starts fresh
-    if (bookUrl) { location.href = bookUrl; return; }
-    if (D.thanksUrl) { try { (framed ? window.top : window).location.href = D.thanksUrl; } catch (e2) { try { window.open(D.thanksUrl, '_top'); } catch (e3) {} } }
-    $('main').innerHTML = `<section class="thanks"><h2>${esc(t('thanksHeading'))}</h2><p>${esc(t('thanksText'))}</p><p>${esc(t('thanksSignoff'))}</p></section>`;
-    document.querySelector('.bar').remove(); document.body.style.paddingBottom = '0'; window.scrollTo(0, 0);
-  } catch (e2) {
-    err.textContent = t('sendError'); err.hidden = false; render(); sb.textContent = t('barSend'); sb.disabled = false;
-    resetTurnstile('#tsInquiry'); tsToken = '';
-  }
+  location.href = 'inquire' + (DEMO ? '?demo=1' : '');
 }
 
 Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).then(([d, copy]) => {
@@ -750,12 +651,10 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   render();
   // /inquire opens the inquiry form with the answers saved in this browser tab (a reload or the back button keeps them);
   // with nothing saved, it starts at the estimate with a short note
-  const atInquire = location.pathname.endsWith('/inquire'), saved = !DEMO && restoreState(); stateReady = true;
-  if (atInquire && saved) { history.replaceState({view: 'details'}, '', location.href); showView('details'); if (!leadToken) loadTurnstile('#tsInquiry', tok => { tsToken = tok; }); }
-  else {
-    history.replaceState({view: 'cake'}, '', atInquire ? './' + location.search : location.href); showView('cake');
-    if (atInquire && t('inquireStartFirst')) $('#cakeCard').insertAdjacentHTML('beforebegin', `<p class="note startfirst">${esc(t('inquireStartFirst'))}</p>`);
-  }
+  restoreState(); stateReady = true;   // answers kept in this tab (e.g. coming back from the inquiry page)
+  history.replaceState({view: 'cake'}, '', location.href); showView('cake');
+  // Sent back from the inquiry page with nothing to show: a short note to start here
+  if (new URLSearchParams(location.search).get('start') === 'inquire' && t('inquireStartFirst')) $('#cakeCard').insertAdjacentHTML('beforebegin', `<p class="note startfirst">${esc(t('inquireStartFirst'))}</p>`);
   loadTurnstile('#tsLead', tok => { tsLeadToken = tok; });
   if (DEMO) applyDemo(DEMO);
 });
@@ -780,5 +679,5 @@ function applyDemo(k) {
   if (k === 'package') { show('#estimateCard'); return; }
   set('leadFirst', 'Jess'); set('leadLast', 'Rivera'); set('leadEmail', 'jess@example.com'); set('leadPhone', '(813) 555-0100');
   emailMe(); if (k === 'sent') show('#sendCard');
-  if (k === 'inquire') setTimeout(() => { $('#readyDlg').close(); goDetails(); set('vision', 'Soft blush garden roses with a lil gold'); }, 300);
+  if (k === 'inquire') setTimeout(() => { $('#readyDlg').close(); goDetails(); }, 300);
 }

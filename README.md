@@ -229,3 +229,10 @@ as leads if Airtable is down. Then they land on `book.html`, the "hold your date
 `estimator.kelsiecakes.com/preview` shows the estimator and booking page at every step, side by side, with sample answers
 (phone, tablet or desktop width). Each frame is the real page with `?demo=start|cake|package|build|sent|inquire`: nothing is
 saved or emailed in preview mode, and analytics are off. Add or reorder frames in `preview.js`.
+
+## The inquiry page (inquire.html)
+`estimator.kelsiecakes.com/inquire` is its own page: `inquire.html` (the form), `inquire.js` (filling it in and sending it),
+`estimator.css` (shared styles with the estimator). The estimator hands everything over in the visitor's browser tab when
+they tap "Reach Out to Inquire": their answers ("About your design"), the flowers and estimate, and whatever they typed in
+the "Email me this estimate" box (notes become their vision). Nothing is looked up in Airtable to fill the page. Opened on
+its own, it sends people to the estimator with a short note. `inquire?demo=1` shows sample answers and sends nothing.

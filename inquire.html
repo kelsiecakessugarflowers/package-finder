@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tell Me About Your Cake | Sugar Flowers by Kelsie Cakes</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="estimator.css">
+</head>
+<body>
+<!-- The inquiry form (estimator.kelsiecakes.com/inquire). The estimator hands over the customer's answers in this
+     browser tab (sessionStorage "pfInquiry"); opened without them, it sends people back to the estimator.
+     Wording: copy.json. Code: inquire.js. Styles: estimator.css. -->
+<header><img class="logo" src="logo-main.svg" alt="Sugar Flowers by Kelsie Cakes">
+ <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="pbar"><i id="pfill"></i></div><span id="ptext"></span></div></header>
+<main>
+  <section>
+    <h2 id="t-summaryHeading"></h2>
+    <dl class="sum" id="summary"></dl>
+    <div class="quotesum" id="quoteSum"></div>
+    <a class="back" id="editAnswers" href="./"></a>
+  </section>
+  <section id="details">
+    <h2 id="t-cardDetails"></h2>
+    <p class="note" id="retainerNote"></p>
+    <p class="muted" id="t-detailsIntro"></p>
+    <div class="grid2">
+      <div class="field"><label for="first" id="t-labelFirst"></label><input id="first" autocomplete="given-name"></div>
+      <div class="field"><label for="last" id="t-labelLast"></label><input id="last" autocomplete="family-name"></div>
+      <div class="field"><label for="email" id="t-labelEmail"></label><input id="email" type="email" autocomplete="email"></div>
+      <div class="field"><label for="phone" id="t-labelPhone"></label><input id="phone" type="tel" autocomplete="tel"></div>
+      <div class="field"><label for="pronouns" id="t-labelPronouns"></label><input id="pronouns"></div>
+      <div class="field"><label for="referral" id="t-labelReferral"></label><select id="referral"></select></div>
+      <div class="full grid2" id="proFields" hidden>
+        <p class="sub full" id="t-proHeading"></p>
+        <div class="field full"><label for="bizLink" id="t-labelBizLink"></label><input id="bizLink" placeholder="@yourbakery or yourbakery.com"></div>
+        <p class="full plabel" id="t-labelBizLocation"></p>
+        <div class="field"><label for="bizCity" id="t-labelBizCity"></label><input id="bizCity" autocomplete="address-level2"></div>
+        <div class="field"><label for="bizState" id="t-labelBizState"></label><select id="bizState"></select></div>
+        <div class="field full" id="resaleBox" hidden>
+          <label id="t-labelResale"></label>
+          <div class="radios"><label><input type="radio" name="resale" value="Yes"> <span id="t-resaleYes"></span></label><label><input type="radio" name="resale" value="No"> <span id="t-resaleNo"></span></label></div>
+          <div id="resaleFileBox" hidden><label for="resaleFile" id="t-labelResaleFile"></label><input id="resaleFile" type="file" accept="image/*,application/pdf"></div>
+        </div>
+      </div>
+      <div class="field full"><label for="palette" id="t-labelPalette"></label><input id="palette"></div>
+      <div class="field full"><label for="vision" id="t-labelVision"></label><textarea id="vision"></textarea></div>
+      <div class="field full"><label for="photos" id="t-labelPhotos"></label>
+        <input id="photos" type="file" accept="image/*" multiple><p class="muted" id="photosHint" style="margin:4px 0 0"></p><div class="thumbs" id="thumbs"></div></div>
+    </div>
+    <p class="sub" id="t-allergenHeading"></p>
+    <p class="allergen" id="t-allergenText"></p>
+    <label class="check" data-f="allergen"><input type="checkbox" id="allergen"><span id="t-allergenCheck"></span></label>
+    <div id="tsInquiry" style="margin-top:12px"></div>   <!-- only used if saving the email on page 2 failed -->
+    <p class="muted" id="t-submitNote" style="margin:10px 0 0"></p>
+    <p class="err" id="formErr" hidden></p>
+    <button type="button" class="submitbtn" id="submitBtn" data-cta="send"></button>
+  </section>
+ 
+</main>
+<footer id="footer"></footer>
+<div class="bar">
+  <div class="big" id="barPrice"></div>
+  <a id="barCta" href="#" data-cta="send"></a>
+</div>
+<script src="inquire.js"></script>
+</body>
+</html>
