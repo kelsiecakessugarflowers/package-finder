@@ -1,27 +1,26 @@
 import PRICES from './private/flower-prices.json';   // per-stem prices: bundled into the Worker, never served
 import DATA from './data.json';
-import WORDING from './package-wording.json';   // Kelsie's package wording: wins over the Airtable text, never touched by the sync
+import WORDING from './package-wording.json';   // overwrites the description from airtable but i gotta update the airtable text so its all in the same place
 // Price Estimator inquiry endpoint (Cloudflare Worker).
-// Everything else on the site is static files (index.html, data.json, photos...), served by Cloudflare as before.
+// Everything else is static files (index.html, data.json, photos...), served by Cloudflare.
 //
 // POST /api/lead
-//   Someone typed their email to see their estimate. Checks Turnstile, then saves (or updates, one row per email)
-//   a row in the "Price Estimator Leads" table. Kept out of Projects on purpose: a new Projects record starts
-//   the client/quote automations, which should only run for a full inquiry. Returns a signed token so the
-//   full inquiry doesn't need a second spam check.
+//   When someone types their email to see their estimate. First check Turnstile, then save (or update- one row per email)
+//   a row in "Price Estimator Leads" table. Returns a signed token so the
+//   full inquiry won't need a second spam check.
 //
 // POST /api/quiz-lead
-//   The Sugar Flower Match quiz (quiz.kelsiecakes.com) asking to email someone their result. Checks Turnstile and
-//   saves a row in "Quiz Leads". CORS-enabled for the quiz's origin only. data.json is also readable from the quiz,
-//   so both tools use the same lead times, budgets and starting price.
+//   The Sugar Flower Match quiz (quiz.kelsiecakes.com) results can be emailed. First check Turnstile and
+//   save a row in "Quiz Leads". CORS-enabled for the quiz's origin only. data.json is also readable from the quiz,
+//   so both tools use the same lead times, budgets and starting price, and everything is synced up all nice and lovely.
 //
 // POST /api/inquiry
-//   1. Checks the lead token from /api/lead (or a Cloudflare Turnstile token)
-//   2. Creates the lead's Google Drive folder (photos + an inquiry summary doc) through the Apps Script bridge
-//   3. Creates the Projects record in Airtable (same fields Fillout filled), then attaches the photos
-// Airtable's own automations take it from there (link/create client, create quote, Quote Pending).
+//   1. Check the lead token from /api/lead (or a Cloudflare Turnstile token)
+//   2. Create the lead's Google Drive folder (photos + an inquiry summary doc) through the Apps Script bridge
+//   3. Create the Projects record in Airtable (using same fields as Fillout), and attach any inspo photos
+// Airtable automations take it from there (link/create client, create quote, Quote Pending, etc etc).
 //
-// Secrets (Cloudflare dashboard > Workers > package-finder > Settings > Variables and secrets):
+// Secrets Shhhhhh (Cloudflare dashboard > Workers > package-finder > Settings > Variables and secrets):
 //   AIRTABLE_TOKEN    personal access token with data.records:write on the Custom Orders base
 //   TURNSTILE_SECRET  Turnstile widget secret key
 //   DRIVE_SCRIPT_URL  Apps Script web app URL (scripts/google-drive-bridge.gs)
@@ -61,39 +60,38 @@ function cleanPicks(p) {   // {flowerId: quantity} -> only known flowers, whole 
   for (const [id, q] of Object.entries(p).slice(0, 200)) { const n = Math.floor(Number(q)); if (FLOWER[id] && n > 0) out[id] = Math.min(n, 500); }
   return out;
 }
-// Build from scratch is capped (default 10 of one flower, 40 in all) so nobody can price 500 of one flower to work out
-// its per-stem price; bigger designs go to a package or a call. Same limits as the page (data.json buildLimits).
+// "Build from scratch" is capped (10 per flower, 40 total). bigger designs go to a package or a call. Same limits as the page (data.json buildLimits).
 const LIM = {perFlower: 10, total: 40, ...(DATA.buildLimits || {})};
 function capBuild(picks) {
   const out = {}; let left = LIM.total;
   for (const [id, q] of Object.entries(picks)) { const n = Math.min(q, LIM.perFlower, left); if (n > 0) { out[id] = n; left -= n; } }
   return out;
 }
-// Same as the quote builder: stems x per-stem price, + insurance, rounded (roundTo), never under the minimum order.
-// Pro roles get the same discount as package prices.
+// rough pricing estimate includes stems x per-stem price, + insurance, rounded (roundTo), minimum order.
+// Pro roles like bakers and venue owners get discount like package prices.
 function buildTotal(picks, pro) {
   picks = capBuild(picks);
   const C = PRICES.config; let sum = 0;
   for (const [id, n] of Object.entries(picks)) sum += (PRICES.prices[FLOWER[id].group || id] || 0) * n;   // customer-facing flower -> its price group
   if (!sum) return 0;
   const flowers = sum * (1 + C.insurance);
-  // Design & delivery fee (proposal, packaging, insured shipping), tuned so a package's flower counts come out near its price
+  // Design & delivery fee (proposal, packaging, insured shipping) calculated based on similar package's flower counts and price
   let t = Math.round((flowers * (1 + (C.designDeliveryPercent || 0)) + (C.designDeliveryFlat || 0)) / C.roundTo) * C.roundTo;
   if (pro) t = Math.round(t * (1 - DATA.proDiscount) / DATA.proRoundTo) * DATA.proRoundTo;
-  return Math.max(DATA.buildMinimum || C.buildMinimum || C.minimumPrice, t);   // the build-from-scratch minimum (data.json buildMinimum) applies to everyone
+  return Math.max(DATA.buildMinimum || C.buildMinimum || C.minimumPrice, t);   // build-from-scratch minimum (data.json buildMinimum) applies to everyone
 }
 const picksText = picks => Object.entries(picks).map(([id, n]) => `${n} x ${FLOWER[id].name} (${FLOWER[id].role})`).join('\n');
 const PATHS = {package: 'Select a package', build: 'Build from scratch'};
-// Names go into the estimate email sent from Kelsie's Gmail: letters, spaces, hyphens, apostrophes and periods only (no links)
+// Dont be sending crazy links or spam when you fill out this form
 const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M}'’ .-]{0,39}$/u;
 const okName = v => NAME_RE.test(v) && !/(https?|www\.|\.(com|net|org|co|io|ru|xyz))/i.test(v);
 const MAX_PHOTOS = 5, MAX_PHOTO_BYTES = 5 * 1024 * 1024;   // Airtable's direct upload limit is 5 MB per file
 
-// ---- Saving to Airtable, with a retry queue ----
-// Each save is tried 3 times right away. If Airtable still says no (down, busy, a changed field or token), the save is
-// kept in Cloudflare storage (SAVE_QUEUE) and the timer in wrangler.jsonc retries it every 10 minutes until it goes
-// through, so nobody's details are lost. The Airtable automation emails them when the record is finally created.
-// Logs (Cloudflare > package-finder > Logs): "SAVE QUEUED", "QUEUED SAVE WENT THROUGH", "QUEUED SAVE STILL FAILING".
+// ---- Save to Airtable, with a retry queue ----
+// Each save is tried 3 times. If Airtable is still down (or broke or busy or changed some field or token not that i would ever do that), 
+// the submission is kept in Cloudflare storage (SAVE_QUEUE) and the timer in wrangler.jsonc retries every 10 minutes until the submission goes
+// through, thereby not losing any leads due to amateur coding skillz. Airtable automation sends email to them when the record is finally created.
+// Logs are saved in Cloudflare obvs (Cloudflare > package-finder > Logs): "SAVE QUEUED", "QUEUED SAVE WENT THROUGH", "QUEUED SAVE STILL FAILING".
 async function airtableSave(env, path, method, body) {
   let status = 0, detail = '';
   for (let i = 0; i < 3; i++) {
@@ -104,7 +102,8 @@ async function airtableSave(env, path, method, body) {
       if (r.ok) return {ok: true, data: await r.json()};
       status = r.status; detail = await r.text();
     } catch (e) { status = 0; detail = String(e); }
-    if (status && status < 500 && status !== 429) break;   // a real error (bad field, token): only the queue can wait it out
+    if (status && status < 500 && status !== 429) break;   // a real error (bad field, token): queue gonna wait it out and hopefully i didn't mess up too bad 
+    // but then again could i ever mess up anything as badly as men have been messing up being in charge of the world like omg yall need to get it together
   }
   return {ok: false, status, detail: String(detail).slice(0, 500)};
 }
@@ -115,8 +114,8 @@ async function saveOrQueue(env, kind, path, method, body, extra = {}) {
   r.job = {kind, path, method, body, ...extra, queuedAt: new Date().toISOString(), error: `${r.status} ${r.detail}`};
   try {
     await env.SAVE_QUEUE.put(r.key, JSON.stringify(r.job));
-    console.error('SAVE QUEUED', kind, r.status, r.detail); r.queued = true;
-  } catch (e) { console.error('SAVE NOT QUEUED', kind, r.status, r.detail, String(e), JSON.stringify(body)); }
+    console.error('SAVE QUEUED HOPE IT GOES THRU SOON', kind, r.status, r.detail); r.queued = true;
+  } catch (e) { console.error('SAVE NOT QUEUED WTF IS GOING ON', kind, r.status, r.detail, String(e), JSON.stringify(body)); }
   return r;
 }
 async function retryQueued(env) {
@@ -127,10 +126,10 @@ async function retryQueued(env) {
     const r = await airtableSave(env, job.path, job.method, job.body);
     if (r.ok) {
       await env.SAVE_QUEUE.delete(name); console.log('QUEUED SAVE WENT THROUGH', job.kind, 'from', job.queuedAt);
-      // An inquiry that waited: now link it to their estimate lead, as a normal inquiry does
+      // An inquiry in the queue: next up is to link it to their estimate lead, just like a normal inquiry
       if (job.leadId && env.LEADS_TABLE) await airtableSave(env, `${env.LEADS_TABLE}/${job.leadId}`, 'PATCH', {fields: {[L.sent]: true, [L.project]: [r.data.records[0].id]}});
     }
-    else console.error('QUEUED SAVE STILL FAILING', job.kind, 'from', job.queuedAt, r.status, r.detail);
+    else console.error('BISCUITS THE QUEUED SAVE STILL FAILING', job.kind, 'from', job.queuedAt, r.status, r.detail);
   }
 }
 
@@ -146,14 +145,14 @@ export default {
     if (url.pathname === '/api/lead') {
       if (request.method !== 'POST') return json({ok: false, error: 'POST only'}, 405);
       try { return await lead(request, env); }
-      catch (e) { console.error('lead failed', e && e.stack || e); return json({ok: false, error: 'server'}, 500); }
+      catch (e) { console.error('nooooooo- lead failed', e && e.stack || e); return json({ok: false, error: 'server'}, 500); }
     }
     if (url.pathname === '/api/quiz-lead') {
       if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors(request)});
       if (request.method !== 'POST') return json({ok: false, error: 'POST only'}, 405);
       let res;
       try { res = await quizLead(request, env); }
-      catch (e) { console.error('quiz lead failed', e && e.stack || e); res = json({ok: false, error: 'server'}, 500); }
+      catch (e) { console.error('that aint good- quiz lead failed', e && e.stack || e); res = json({ok: false, error: 'server'}, 500); }
       for (const [k, v] of Object.entries(cors(request))) res.headers.set(k, v);
       return res;
     }
@@ -171,7 +170,7 @@ export default {
     if (url.pathname === '/api/inquiry') {
       if (request.method !== 'POST') return json({ok: false, error: 'POST only'}, 405);
       try { return await inquiry(request, env, ctx); }
-      catch (e) { console.error('inquiry failed', e && e.stack || e); return json({ok: false, error: 'server'}, 500); }
+      catch (e) { console.error('whatishappening - inquiry failed', e && e.stack || e); return json({ok: false, error: 'server'}, 500); }
     }
     // /inquire is the estimator's inquiry form page: the same page, opened on the form (app.js)
     if (url.pathname === '/inquire') return env.ASSETS.fetch(new Request(new URL('/' + url.search, url), request));
@@ -211,23 +210,23 @@ async function lead(request, env) {
   if (badNames.length) return json({ok: false, error: 'name', fields: badNames}, 400);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate) ? b.eventDate : undefined;
   const path = PATHS[b.path] || '', picks = b.path === 'build' ? capBuild(cleanPicks(b.picks)) : cleanPicks(b.picks);
-  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; }   // worked out here, not trusted from the page
+  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; }   // we dont trust nobody
   const fields = {
     [L.email]: email, [L.first]: s(b.first, 80), [L.last]: s(b.last, 80), [L.phone]: s(b.phone, 40) || undefined, [L.notes]: s(b.notes, 2000) || undefined, [L.clientType]: s(b.clientType, 40), [L.eventType]: EVENT_TYPES.includes(b.eventType) ? (b.eventType === 'Other' && s(b.eventOther, 120) ? 'Other: ' + s(b.eventOther, 120) : b.eventType) : '',
     [L.eventDate]: date, [L.size]: s(b.size, 20), [L.style]: s(b.style, 40) || 'Not sure yet', [L.budget]: s(b.budget, 40),
     [L.pkg]: s(b.packageName, 60), [L.estimate]: Number(b.estimate) || undefined, [L.utm]: s(b.utmSource, 80), [L.submitted]: new Date().toISOString(),
     ...(path ? {[L.path]: path, [L.flowers]: [b.later ? 'Choosing flowers later' : '', picksText(picks)].filter(Boolean).join('\n')} : {}),
   };
-  // One row per email: a second visit updates the same row. If Airtable is down, the save waits in the retry queue.
+  // Airtable creates one row per email which means a second visit updates the same row. If Airtable is down, the save waits in the retry queue.
   const r = await saveOrQueue(env, 'estimate lead', env.LEADS_TABLE, 'PATCH', {performUpsert: {fieldsToMergeOn: [L.email]}, records: [{fields}]});
-  if (!r.ok) return json({ok: true, lead: ''});   // never block the visitor on our side (queued saves still email them once they go through)
+  if (!r.ok) return json({ok: true, lead: ''});   // never eva eva block the visitor on our side that would be rude (they'll get the email eventually if the queue ever starts working and those saved leads do their thing in airtable)
   return json({ok: true, lead: await makeLeadToken(r.data.records[0].id, env)});
 }
 
 async function quizLead(request, env) {
   if (Number(request.headers.get('content-length') || 0) > 20 * 1024) return json({ok: false, error: 'too large'}, 413);
   const b = await request.json().catch(() => null);
-  if (!b || typeof b !== 'object') return json({ok: false, error: 'bad request'}, 400);
+  if (!b || typeof b !== 'object') return json({ok: false, error: 'your moms a bad request'}, 400);
   if (!(await turnstileOk(b.turnstile, request, env))) return json({ok: false, error: 'spam check failed'}, 403);
   const email = s(b.email, 200).toLowerCase();
   if (!EMAIL_RE.test(email)) return json({ok: false, error: 'missing', fields: ['email']}, 400);
@@ -239,7 +238,7 @@ async function quizLead(request, env) {
     [Q.occasion]: s(b.occasion, 40), [Q.eventDate]: /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate || '') ? b.eventDate : undefined, [Q.size]: s(b.size, 20),
     [Q.style]: s(b.style, 40), [Q.palette]: s(b.palette, 60), [Q.recommended]: s(b.recommended, 120),
   };
-  // The spam-check token is used up by now, so retrying happens here (and in the retry queue), not in the browser
+  // too much spam? spent all your tokens? guess we gonna retry. but using the power of the internet here (and in the retry queue), not in the browser
   const r = await saveOrQueue(env, 'quiz lead', env.QUIZ_TABLE, 'POST', {records: [{fields}], typecast: true});
   return r.ok || r.queued ? json({ok: true}) : json({ok: false, error: 'save failed'}, 502);
 }
@@ -253,7 +252,7 @@ async function inquiry(request, env, ctx) {
   const leadId = await readLeadToken(b.lead, env);
   if (!leadId && !(await turnstileOk(b.turnstile, request, env))) return json({ok: false, error: 'spam check failed'}, 403);
 
-  // Flower pickers: the build total is worked out here, not trusted from the page
+  // Flower pickers: the build total uses this code right here
   const path = PATHS[b.path] || '', picks = b.path === 'build' ? capBuild(cleanPicks(b.picks)) : cleanPicks(b.picks);
   if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; b.packageId = ''; }
   // Validate
@@ -275,7 +274,7 @@ async function inquiry(request, env, ctx) {
     .map(p => ({name: s(p.name, 120).replace(/[^\w.\- ]/g, '_') || 'photo.jpg', type: /^image\/[\w.+-]+$/.test(p.type) ? p.type : 'image/jpeg', data: String(p.data || '')}))
     .filter(p => p.data && p.data.length * 0.75 <= MAX_PHOTO_BYTES);
 
-  // Florida resale certificate (PDF or image), pros only
+  // Florida resale certificate (PDF or image), professionals only
   const rf = b.resaleFile && typeof b.resaleFile === 'object' && String(b.resaleFile.data || '').length * 0.75 <= MAX_PHOTO_BYTES && /^(image\/[\w.+-]+|application\/pdf)$/.test(b.resaleFile.type)
     ? {name: 'Resale certificate - ' + (s(b.resaleFile.name, 100).replace(/[^\w.\- ]/g, '_') || 'certificate.pdf'), type: b.resaleFile.type, data: String(b.resaleFile.data)} : null;
   const bizLocation = [d.bizCity, d.bizState].filter(Boolean).join(', ');
@@ -292,7 +291,7 @@ async function inquiry(request, env, ctx) {
     ['Submitted', new Date().toISOString()], ['Submission ID', submissionId],
   ].filter(([, v]) => v);
 
-  // 2. Airtable Projects record (saved first, so the visitor isn't kept waiting on Drive)
+  // 2. Airtable Projects record (saved first, the Google Drive takes forever so we dont want that to make the experience slow for our amazing clients)
   const notes = [d.vision ? d.vision + '\n' : '', '— From the Price Estimator —', ...summary.filter(([k]) => !['Vision', 'Name', 'Email', 'Phone', 'Pronouns', 'Submission ID'].includes(k)).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join('\n');
   const fields = {
     [F.first]: d.first, [F.last]: d.last, [F.email]: d.email, [F.phone]: d.phone, [F.pronouns]: d.pronouns || undefined,
@@ -302,8 +301,8 @@ async function inquiry(request, env, ctx) {
     [F.eventType]: d.eventType || undefined, [F.bizLink]: d.bizLink || undefined, [F.bizLocation]: bizLocation || undefined, [F.resale]: d.resale || undefined, [F.origin]: 'Price Estimator', [F.submissionId]: submissionId,
   };
   const base = env.AIRTABLE_BASE, table = env.PROJECTS_TABLE;
-  // typecast adds new select options (e.g. "Price Estimator") if missing. If Airtable is down, the record waits in the
-  // retry queue; the Drive folder (with their photos) is still made now and its link is added to the waiting record.
+  // typecast adds new select options (e.g. "Price Estimator") if missing. If Airtable is down, record waits in
+  // retry queue; Drive folder (with photos) is made now and its link is added to the waiting record.
   const created = await saveOrQueue(env, 'inquiry', table, 'POST', {records: [{fields}], typecast: true}, {leadId: leadId || ''});
   if (!created.ok && !created.queued) return json({ok: false, error: 'save failed'}, 502);
   if (!created.ok) {
@@ -316,18 +315,18 @@ async function inquiry(request, env, ctx) {
   }
   const recordId = created.data.records[0].id;
 
-  // 3. Everything slow happens after the visitor sees the thank-you page:
-  //    Drive folder (photos + summary doc), then the Drive link and photos on the Airtable record.
+  // 3. after the visitor sees the thank-you page, then all the slow mo code cracking can happen:
+  //    Drive folder (photos + summary doc) created, Drive link and photos added to Airtable record.
   ctx.waitUntil((async () => {
     const auth = {Authorization: `Bearer ${env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json'};
-    // Mark their estimator lead as done and link it to the new project
+    // Mark their estimator as done and link to new project
     if (leadId && env.LEADS_TABLE) {
       const u = await fetch(`https://api.airtable.com/v0/${base}/${env.LEADS_TABLE}/${leadId}`, {
         method: 'PATCH', headers: auth, body: JSON.stringify({fields: {[L.sent]: true, [L.project]: [recordId]}}),
       });
       if (!u.ok) console.error('airtable lead link', u.status, await u.text());
     }
-    // Google Drive folder (a failure here never loses the lead; it's already in Airtable)
+    // Google Drive folder (failures do not affect airtable record creation)
     const drive = await driveFolder(env, d, dateLong, summary, rf ? [...photos, rf] : photos);
 
     if (drive) {
@@ -336,7 +335,7 @@ async function inquiry(request, env, ctx) {
       });
       if (!u.ok) console.error('airtable drive link', u.status, await u.text());
     }
-    // Photos onto the record (one call per photo)
+    // Add photos to airtable record (one call per photo)
     for (const p of photos) {
       const r = await fetch(`https://content.airtable.com/v0/${base}/${recordId}/${F.photos}/uploadAttachment`, {
         method: 'POST', headers: {Authorization: `Bearer ${env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json'},
@@ -355,7 +354,7 @@ async function inquiry(request, env, ctx) {
   return json({ok: true});
 }
 
-// Google Drive folder with the photos and a summary doc (via the Apps Script bridge); null if it fails
+// Google Drive folder with  photos and summary doc (via Apps Script bridge); null if it fails but its not gonna fail right right
 async function driveFolder(env, d, dateLong, summary, files) {
   if (!env.DRIVE_SCRIPT_URL) return null;
   const drive = await fetch(env.DRIVE_SCRIPT_URL, {
