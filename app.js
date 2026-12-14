@@ -275,7 +275,7 @@ function render() {
       const oi = (D.packageImages || {})[o.name], op = priceFor(o), fitsSize = !!st.size && (o.tiers || []).includes(tiersNum());
       const inBudget = !!st.budget && (bmax !== null ? op <= bmax : bmin !== null);   // "$2,500+": all; "Not sure yet": none
       const marks = [o === sug ? `<span class="tag star">${esc(t('tagRecommended'))}</span>` : '', fitsSize ? `<span class="tag fit">${esc(t('tagFitsSize'))}</span>` : '',
-        inBudget ? `<span class="tag fit">${esc(t('tagInBudget'))}</span>` : '', o === p ? `<span class="tag sel">${esc(t('tagSelected'))}</span>` : ''].filter(Boolean).join(' ');
+        inBudget ? `<span class="tag fit">${esc(t('tagInBudget'))}</span>` : ''].filter(Boolean).join(' ');   // the chosen package is shown by its border and fill, no tag
       return `<button type="button" class="pkg${o === p ? ' on' : ''}" data-pkg="${esc(o.name)}" aria-pressed="${o === p}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${marks ? `<span class="marks">${marks}</span>` : ''}${o.tags?.length ? ' ' + tg(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(op))}</span></button>`;
     }).join('') + `</div>`;
   })();
