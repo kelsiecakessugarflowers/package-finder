@@ -626,7 +626,7 @@ async function submitLead(email, first, last) {
   if (!val('last')) $('#last').value = last;
   if (!val('phone') && val('leadPhone')) $('#phone').value = val('leadPhone');
   btn.textContent = t('emailMeButton'); btn.disabled = true;   // one copy per visit
-  $('#leadOk').textContent = t('emailMeDone'); $('#leadOk').hidden = false; btn.hidden = true; $('#t-emailNote').hidden = true;
+  $('#leadOk').textContent = t('emailMeDone'); $('#leadOk').hidden = false; btn.hidden = true; $('#t-emailNote').hidden = true; $('#t-leadConsent').hidden = true;
   if (emailMode) { $('#readyBook').hidden = false; $('#readyDlg').showModal(); track('estimator_ready_popup'); }   // step 2 (optional): the full inquiry form, as a pop-up and in the card
   track('estimator_lead');
   render();   // the Fillout link picks up their email

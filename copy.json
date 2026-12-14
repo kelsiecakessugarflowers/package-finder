@@ -281,5 +281,8 @@
    "alt": "A box of sugar flowers nestled in crinkle paper, ready to ship"
   }
  ],
- "minimumNote": "Custom designs start at {minPrice}"
+ "minimumNote": "Custom designs start at {minPrice}",
+ "bookShopSoon": "Take me to the sugar flowers that ship ASAP!",
+ "readyInbox": "Check your inbox for an email from kelsie@kelsiecakes.com (and peek in spam or promotions, just in case).",
+ "leadConsent": "By sending this, you agree to be contacted about this sugar flower design by Kelsie Delisle."
 }

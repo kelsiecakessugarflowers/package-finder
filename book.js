@@ -23,15 +23,16 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
     ${fromInquiry ? `<p class="thanks">✓ ${esc(t('bookThanks', v))}</p>` : ''}
     <section class="card">
       <div><h1>${esc(t('bookHeading'))}</h1>${name ? `<p class="hello">${esc(t('bookHello', v))}</p>` : ''}</div>
-      ${photos.length ? `<div class="show">${photos.map((ph, i) => `<img src="${esc(ph.src)}" alt="${esc(ph.alt || '')}"${i ? ' loading="lazy"' : ''} class="${i ? '' : 'on'}">`).join('')}</div>
-        ${photos.length > 1 ? `<div class="dots" aria-hidden="true">${photos.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}` : ''}
       <p>${esc(t(tooSoon ? 'bookTooSoon' : 'bookText', v))}</p>
       ${date || pkg || canPay ? `<dl>${date ? `<dt>${esc(t('bookDateLabel'))}</dt><dd>${esc(dateLong)}</dd>` : ''}${pkg ? `<dt>${esc(t('bookPackageLabel'))}</dt><dd>${esc(pkg)}</dd>` : ''}${canPay ? `<dt>${esc(t('bookRetainerLabel'))}</dt><dd>${esc(money)}</dd>` : ''}</dl>` : ''}
       ${canPay ? `<a class="pay" href="${esc(B.url)}" target="_blank" rel="noopener" id="payBtn">${esc(t('bookButton', v))}</a>
         <p class="agree">${esc(t('bookAgree')).replace('{terms}', terms)}</p>
         <p class="small">${esc(t('bookNotYet'))}</p>`
-      : `<a class="pay" href="${esc(D.callUrl)}" target="_blank" rel="noopener">${esc(t('bookCall'))}</a>`}
+      : `<a class="pay" href="${esc(D.callUrl)}" target="_blank" rel="noopener">${esc(t('bookCall'))}</a>
+        ${D.shopUrl && t('bookShopSoon') ? `<a class="pay alt" href="${esc(D.shopUrl)}" target="_blank" rel="noopener">${esc(t('bookShopSoon'))}</a>` : ''}`}
     </section>
+    ${photos.length ? `<div class="showwrap"><div class="show">${photos.map((ph, i) => `<img src="${esc(ph.src)}" alt="${esc(ph.alt || '')}"${i ? ' loading="lazy"' : ''} class="${i ? '' : 'on'}">`).join('')}</div>
+        ${photos.length > 1 ? `<div class="dots" aria-hidden="true">${photos.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}</div>` : ''}
     ${steps ? `<section class="steps"><h2>${esc(t('bookStepsHeading'))}</h2><ol>${steps}</ol></section>` : ''}
     <section class="call">
       <div class="callrow"><img src="photos/book/kelsie-portrait.webp" alt="Kelsie" loading="lazy"><p>${esc(t('bookCallText'))}</p></div>
@@ -39,6 +40,13 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
       <p class="sign">${esc(t('bookSignoff'))}</p>
     </section>
     <p class="again"><a href="./">${esc(t('bookStartOver'))}</a></p>`;
+  // What happens next: each step fades in as it scrolls into view (not for people who ask for less motion)
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const lis = [...document.querySelectorAll('.steps li')];
+    lis.forEach((li, i) => { li.classList.add('fade'); li.style.transitionDelay = (i % 2) * 80 + 'ms'; });
+    const reveal = () => lis.forEach(li => { if (li.getBoundingClientRect().top < innerHeight * .9) li.classList.add('in'); });   // also catches steps scrolled past quickly
+    addEventListener('scroll', reveal, {passive: true}); reveal();
+  }
   // Slow crossfade through the photos (5 seconds each); stays on the first one for people who ask for less motion
   const imgs = [...document.querySelectorAll('.show img')], dots = [...document.querySelectorAll('.dots span')];
   if (imgs.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

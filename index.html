@@ -199,6 +199,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .readypop{padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 .readypop p{margin:0 0 8px}
 .readypop .rbhead{font-family:var(--kc-font-heading);font-size:24px;color:var(--ink);margin-bottom:6px}
+.emailme .consent{margin:6px 0 0;font-size:12px;color:var(--muted)}
+.inboxnote{padding:8px 10px;background:var(--kc-mist,#E8F0F1);border-left:3px solid var(--kc-teal,#03373E);color:var(--kc-teal,#03373E);font-size:14px;margin:0 0 12px!important}
 .laterbtn{display:block;width:100%;margin-top:8px;border:none;background:none;color:var(--muted);text-decoration:underline;font-size:14px;padding:8px}
 #leadNotes{min-height:64px;height:64px}
 .fthumb{width:44px;height:56px;object-fit:cover;border:1px solid var(--line);background:var(--soft);flex:0 0 auto}
@@ -305,6 +307,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
       <textarea id="leadNotes" maxlength="2000"></textarea>
       <button type="button" class="emailmebtn" id="emailMeBtn" data-act="emailme"></button>
       <p class="hint" id="t-emailNote"></p>
+      <p class="consent" id="t-leadConsent"></p>
       <div id="tsLead"></div>
       <p class="err" id="leadErr" hidden></p>
       <p class="ok" id="leadOk" hidden></p>
@@ -375,7 +378,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 </main>
 <footer id="footer"></footer>
 <dialog id="readyDlg" aria-labelledby="readyHeadingPop"><div class="dlghead"><span id="t-readySent"></span><button type="button" id="readyClose" aria-label="Close">×</button></div>
-  <div class="readypop"><p class="rbhead" id="readyHeadingPop"></p><p id="readyTextPop"></p>
+  <div class="readypop"><p class="rbhead" id="readyHeadingPop"></p><p class="inboxnote" id="t-readyInbox"></p><p id="readyTextPop"></p>
   <button type="button" class="emailmebtn" data-cta="next" id="readyButtonPop"></button><button type="button" class="laterbtn" id="t-readyLater"></button></div></dialog>
 <dialog id="flowerDlg" aria-labelledby="flowerDlgTitle"><div class="fdlg">
   <div class="dlghead fhead"><span id="flowerDlgTitle"></span><button type="button" id="flowerClose" aria-label="Close">×</button></div>
