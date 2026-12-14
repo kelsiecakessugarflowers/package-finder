@@ -87,7 +87,7 @@ function daysUntil() {
 // quantities; the Worker works out the total (/api/build-estimate) so per-flower prices never reach the page.
 const ROLES3 = ['statement', 'supporting', 'filler'];
 const picks = {};          // flowerId -> quantity
-let pathsOn = false, lastPkgName = '', buildTotalNow = 0, buildSeq = 0, buildTimer, FL = {}, dlgRole = '', dlgFilter = '';
+let pathsOn = false, cakeDone = false, lastPkgName = '', buildTotalNow = 0, buildSeq = 0, buildTimer, FL = {}, dlgRole = '', dlgFilter = '';
 // Package counts come from the Packages text ("6–8 supporting blooms" -> 8); data.json packageSlots can set exact numbers
 function slotCount(txt) {
   const x = String(txt || '').toLowerCase();
@@ -258,7 +258,9 @@ function render() {
   // The estimate appears once size, style and budget are answered (the budget changes the recommendation)
   const build = st.path === 'build';
   document.querySelectorAll('.pathbtn').forEach(b => { b.classList.toggle('on', b.dataset.path === st.path); b.setAttribute('aria-pressed', b.dataset.path === st.path); });
-  $('#pathCard').hidden = !pathsOn; $('#afterPath').hidden = !st.path; $('#budgetBox').hidden = build;
+  // "How would you like to start?" waits until the cake questions are answered, then stays (even if one is changed later)
+  if (!cakeDone && st.eventType && st.role && st.date && st.size && st.style !== null && st.budget) cakeDone = true;
+  $('#pathCard').hidden = !pathsOn || !cakeDone; $('#afterPath').hidden = !st.path || (pathsOn && !cakeDone); $('#budgetBox').hidden = build && cakeDone;
   const f = fits(), sug = !build && st.size && st.style !== null && st.budget ? suggested() : null;
   // "Select a package" (two ways in): every package is listed and any can be picked; otherwise only ones that fit the size
   const listMode = pathsOn && st.path === 'package';
