@@ -1,6 +1,6 @@
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
-// Same wording rules as the finder, so both pages describe packages identically
+// use these rules everywhere for consistency
 function aim(t, noun) {
   const s = String(t || '');
   if (/dozens/i.test(s)) return 'Dozens of ' + noun;
@@ -12,7 +12,6 @@ function aim(t, noun) {
 const pro = new URLSearchParams(location.search).get('for') === 'pro';
 const framed = window !== window.parent;
 const inEstimator = new URLSearchParams(location.search).get('in') === 'estimator';   // shown in the estimator's pop-up
-// Same "Your design will include..." wording as the estimator: "2-3" -> 2-3, "0-1" -> up to 1, "Dozens of..." -> dozens of
 function count(txt) {
   const x = String(txt || '');
   if (/dozens/i.test(x)) return {n: 'dozens of', s: 's'};
@@ -27,15 +26,14 @@ const track = (event, data = {}) => { if (parent !== window) try { parent.postMe
 const report = () => parent !== window && parent.postMessage({kcEmbedHeight: document.documentElement.scrollHeight}, '*');
 new ResizeObserver(report).observe(document.body);
 
-// "Premium sugar flower varieties such as ...": a few names, alternating Luxe and Premium, sizes/open-closed dropped.
-// To hand-pick the names instead, list them in data.json "premiumExamples".
+// "Premium sugar flower varieties such as ...", or manually list them in data.json "premiumExamples".
 function premiumExamples(D, max = 6) {
   if (D.premiumExamples?.length) return D.premiumExamples.slice(0, max);
   const base = n => String(n).replace(/\s*\(.*\)\s*$/, ''), a = (D.flowerTiers?.Luxe || []).map(base), b = (D.flowerTiers?.Premium || []).map(base), out = [];
   for (let i = 0; out.length < max && i < Math.max(a.length, b.length); i++) [a[i], b[i]].forEach(n => { if (n && !out.includes(n) && out.length < max) out.push(n); });
   return out;
 }
-// "One tier - a few accent flowers; One tier - scattered design" -> "One tier cakes with a few accent pieces or a scattered design"
+// "How many flowers on how many tiers"
 function fitLines(fits, t) {
   const groups = new Map();
   for (const f of fits || []) {
@@ -65,7 +63,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   const examples = exKeys.length ? `<div class="examples">${exKeys.map(k => `<figure><a href="${esc(fx[k])}" target="_blank" rel="noopener"><img src="${esc(fx[k])}" alt="" loading="lazy" onerror="this.closest('figure').remove()"></a>${t('example_' + k) ? `<figcaption>${esc(t('example_' + k))}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
   const list = (items, cls = 'check') => `<ul class="${cls}">${items.map(x => `<li>${x}</li>`).join('')}</ul>`;
 
-  // Standalone page: logo on top and the footer; inside the Showit embed: neither
+  // Standalone page: logo, embed: no logo
   if (!framed) {
     document.body.classList.add('page'); document.getElementById('logo').hidden = false;
     const f = document.getElementById('footer'); f.hidden = false;
@@ -93,7 +91,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
     </div></article>`;
   }).join('');
 
-  // Under the carousel: what every package includes (flower type photos, the shared include lines, add-ons)
+  // package details and inclusions and stuff
   const perPackage = ['includeStatement', 'includeSupporting', 'includeFiller'];
   const sharedIncl = (D.includes || []).filter(x => !perPackage.includes(x.key) && shows(x, {price: 0}))
     .map(x => t(x.key).replace(/^Plus,\s*(\w)/, (_, c) => c.toUpperCase())).filter(Boolean).map(esc);   // "Plus, ..." reads oddly on its own
@@ -105,7 +103,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
     ${sharedAdds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p>${list(sharedAdds, 'check plus')}` : ''}`;
   shared.hidden = !examples && !sharedIncl.length && !sharedAdds.length;
 
-  // "More details" opens the package's extra info right in its card
+  // "More details" opens the package's extra info in  card
   document.getElementById('grid').addEventListener('click', e => {
     const b = e.target.closest('.toggle'), go = e.target.closest('.go');
     if (go) track('packages_cta', {action: 'estimator', package: go.dataset.pkg});
@@ -117,7 +115,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
     report();
   });
 
-  // Dots for the phone carousel: show which card is in view, tap to jump
+  // view carousel on phone
   const grid = document.getElementById('grid'), dots = document.getElementById('dots'), cards = [...grid.children];
   dots.innerHTML = cards.map((_, i) => `<button type="button" data-i="${i}"></button>`).join('');
   const mark = () => { const mid = grid.scrollLeft + grid.clientWidth / 2;
