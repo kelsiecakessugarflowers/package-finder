@@ -236,3 +236,11 @@ saved or emailed in preview mode, and analytics are off. Add or reorder frames i
 they tap "Reach Out to Inquire": their answers ("About your design"), the flowers and estimate, and whatever they typed in
 the "Email me this estimate" box (notes become their vision). Nothing is looked up in Airtable to fill the page. Opened on
 its own, it sends people to the estimator with a short note. `inquire?demo=1` shows sample answers and sends nothing.
+
+## Email Me My Estimate, saving as they go, and the Resume Link
+- **"Email Me My Estimate"** (copy.json `quickButton`) sits under the two start cards. It opens the name + email box right there and emails the recommended package estimate. After it's sent, `quickAfter` points them back to the cards.
+- **One Price Estimator Leads row per visit.** The email goes out when the row is created (automation "PRICE ESTIMATOR - Email a copy of the estimate"). A second visit makes a second row and a second email.
+- **Updates as they go.** After the email is given, changes (package, flowers, estimate) update that same row a few seconds after they stop clicking (`/api/progress`). **Last Activity** shows when.
+- **Resume Link** (Leads field) opens the estimator with their answers filled in, from **Saved Answers**. Add the Resume Link field to the estimate email if you want it there. Keep the field name "Resume Link": the estimator looks records up by it.
+- Once their email is in, the Your Details box shows `leadSaved` instead of asking again.
+- **Inquiry received email**: automation "PRICE ESTIMATOR - Inquiry received email (with retainer link)" sends when a Projects row arrives with Origin = Price Estimator. It's a draft with placeholder wording: rewrite it, then turn it on.

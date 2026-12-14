@@ -8,6 +8,8 @@ let dateTouched = false;   // true once they've picked a date (the field starts 
 let D, T, direct = false, emailMode = false, anyway = false, tsToken = '', view = 'cake';
 // The inquiry form is its own page now: inquire.html / inquire.js (handed over in goDetails)
 let leadEmail = '', leadFirst = '', leadLast = '', leadToken = '', tsLeadToken = '';
+// quick: "Email Me My Estimate" under the start cards (the recommended package, before any flowers)
+let quick = false;
 // Copy lives in data.json "copy"; {placeholders} are filled here
 // Copy lives in copy.json (edit it right in GitHub); {placeholders} are filled here.
 // {event} / {Event} follow the occasion they pick: "wedding", "birthday", "holiday party" (or "event" until they choose).
@@ -324,7 +326,9 @@ function render() {
   $('#emailMe').hidden = !((build ? buildTotalNow > 0 : p) && !shop) && !(emailMode && anyway);
   $('#sendCard').hidden = !pathsOn || $('#emailMe').hidden; if (!leadEmail && !$('#emailMeBtn').disabled) $('#emailMeBtn').textContent = t('emailMeButton');
   $('#allPkTop').hidden = !t('seeAllPackages'); $('#allPkTop').textContent = t('seeAllPackages');
-  renderQuoteSum(build, listMode ? D.packages.find(x => x.name === lastPkgName) : null);
+  renderQuoteSum(build, listMode ? D.packages.find(x => x.name === lastPkgName) : quick && !st.path ? p : null);
+  $('#quickBtn').hidden = !pathsOn || !!st.path || !!leadEmail || !!shop || !p || !t('quickButton'); $('#quickBtn').textContent = t('quickButton');
+  $('#quickAfter').hidden = !(quick && leadEmail && !st.path); $('#quickAfter').textContent = t('quickAfter');
 
   if (build) {
     const n = stems();
@@ -408,6 +412,7 @@ function saveState() {
   if (DEMO || !stateReady) return;
   try { sessionStorage.setItem('pfState', JSON.stringify({st, picks, dateTouched, eventOther: val('eventOther'),
     lead: Object.fromEntries(['leadFirst', 'leadLast', 'leadEmail', 'leadPhone', 'leadNotes'].map(k => [k, val(k)])), leadEmail, leadToken})); } catch (e) {}
+  scheduleProgress();
 }
 function restoreState() {
   let x; try { x = JSON.parse(sessionStorage.getItem('pfState') || 'null'); } catch (e) {}
@@ -416,7 +421,9 @@ function restoreState() {
   $('#eventType').value = st.eventType; renderRoles(); $('#role').value = st.role; $('#date').value = st.date; $('#size').value = st.size; $('#budget').value = st.budget;
   if (x.eventOther) { $('#eventOther').value = x.eventOther; $('#eventOther').hidden = st.eventType !== 'Other'; }
   Object.entries(x.lead || {}).forEach(([k, v]) => { if (v) $('#' + k).value = v; });
-  leadToken = x.leadToken || ''; render(); if (st.path === 'build') picksChanged();
+  leadToken = x.leadToken || ''; leadEmail = x.leadEmail || '';
+  if (leadEmail) { lastProgress = ''; showLeadDone(x.resumed ? 'leadSaved' : 'emailMeDone'); }
+  render(); if (st.path === 'build') picksChanged();
   return true;
 }
 function updateProgress() {
@@ -427,7 +434,7 @@ function updateProgress() {
   const steps = [st.eventType, st.role, st.date, st.size, st.style !== null, st.budget || build, st.path,
     build ? stems() > 0 : st.path === 'package' && (st.later || (p && pkgComplete(p))),
     val('leadFirst'), val('leadLast'), /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('leadEmail')), !!leadEmail];   // last step: estimate sent
-  const pct = leadEmail ? 100 : Math.round(100 * steps.filter(Boolean).length / steps.length);
+  const pct = Math.round(100 * steps.filter(Boolean).length / steps.length);
   $('#pfill').style.width = pct + '%'; $('#ptext').textContent = t('progressLabel', {n: pct});
   box.setAttribute('aria-valuenow', pct);
 }
@@ -454,6 +461,7 @@ document.addEventListener('click', e => {
   const tile = e.target.closest('.tile'), pkg = e.target.closest('.pkg'), link = e.target.closest('[data-cta]');
   const pathBtn = e.target.closest('[data-path]'), qb = e.target.closest('[data-q]'), fi = e.target.closest('[data-fid]'), addBtn = e.target.closest('[data-addrole]');
   if (pathBtn && pathBtn.dataset.path !== st.path) {
+    if (quick) { quick = false; $('#sendCard').append($('#emailMe'), $('#readyBook')); if (leadEmail) showLeadDone('leadSaved'); }   // the sent note was for the first estimate
     st.path = pathBtn.dataset.path; lastPkgName = ''; track('estimator_change', {field: 'path', value: st.path});
     picksChanged(); (st.path === 'build' ? $('#pickCard') : $('#estimateCard')).scrollIntoView({behavior: 'smooth', block: 'start'});
   }
@@ -489,6 +497,9 @@ document.addEventListener('click', e => {
   if (emailMode && ['email', 'inquiry_anyway'].includes(action)) { e.preventDefault(); if (action === 'inquiry_anyway') { anyway = true; render(); openEmailBox(); } else guideToNext(); }
   else if (['next', 'inquiry_anyway'].includes(action)) { e.preventDefault(); goNext(); }
   if (e.target.closest('[data-act=emailme]')) emailMe();
+  if (e.target.id === 'quickBtn') {   // the email box opens right under the start cards
+    quick = true; $('#quickSlot').append($('#emailMe')); render(); openEmailBox(); track('estimator_quick_email');
+  }
 });
 
 // Flower picker: search as they type
@@ -570,16 +581,21 @@ function emailMe() {
   if (D.inquiry.turnstileSiteKey && !tsLeadToken) { err.textContent = t('verifyHuman') || t('missing'); err.hidden = false; return; }
   submitLead(email, first, last);
 }
+// What goes on their Leads row: the estimate now, plus the answers for the Resume Link
+const savedAnswers = () => ({st, picks, dateTouched, eventOther: val('eventOther')});
+function estimatePayload() {
+  const name = $('.pkgname')?.textContent || '', pkg = D.packages.find(x => x.name === name);
+  return {clientType: role()?.clientType, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '',
+    eventDate: st.date, size: st.size, style: st.style || '', budget: st.path === 'build' ? '' : st.budget,
+    packageName: st.path === 'build' ? '' : name, estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (pathsOn ? upgradesTotal() : 0)}) : 0,
+    path: pathsOn ? st.path : '', picks: livePicks(), later: pathsOn && st.path === 'package' && st.later, pro: isPro(), saved: savedAnswers()};
+}
 async function submitLead(email, first, last) {
   const err = $('#leadErr'), btn = $('#emailMeBtn');
-  const name = $('.pkgname')?.textContent || '', pkg = D.packages.find(x => x.name === name);
   btn.disabled = true; btn.textContent = t('sending');
   try {
     const res = await fetch('/api/lead', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
-      email, first, last, phone: val('leadPhone'), notes: val('leadNotes'), turnstile: tsLeadToken, clientType: role()?.clientType, eventType: st.eventType, eventOther: st.eventType === 'Other' ? val('eventOther') : '',
-      eventDate: st.date, size: st.size, style: st.style || '', budget: st.path === 'build' ? '' : st.budget,
-      packageName: st.path === 'build' ? '' : name, estimate: st.path === 'build' ? buildTotalNow : pkg ? priceFor({price: pkg.price + (pathsOn ? upgradesTotal() : 0)}) : 0,
-      path: pathsOn ? st.path : '', picks: livePicks(), later: pathsOn && st.path === 'package' && st.later, pro: isPro(),
+      email, first, last, phone: val('leadPhone'), notes: val('leadNotes'), turnstile: tsLeadToken, ...estimatePayload(),
       utmSource: new URLSearchParams(location.search).get('utm_source') || ''})});
     const out = await res.json().catch(() => ({}));
     if (res.status === 403) throw new Error('spam');
@@ -590,12 +606,27 @@ async function submitLead(email, first, last) {
     if (String(e.message) === 'name') { err.textContent = t('nameInvalid'); err.hidden = false; return; }
     if (String(e.message) === 'spam') { err.textContent = t('sendError'); err.hidden = false; resetTurnstile('#tsLead'); tsLeadToken = ''; return; }
   }
-  leadEmail = email; leadFirst = first; leadLast = last;
-  btn.textContent = t('emailMeButton'); btn.disabled = true;   // one copy per visit
-  $('#leadOk').textContent = t('emailMeDone'); $('#leadOk').hidden = false; btn.hidden = true; $('#t-emailNote').hidden = true; $('#t-leadConsent').hidden = true;
-  if (emailMode) { $('#readyBook').hidden = false; $('#readyDlg').showModal(); track('estimator_ready_popup'); }   // step 2 (optional): the full inquiry form, as a pop-up and in the card
+  leadEmail = email; leadFirst = first; leadLast = last; lastProgress = JSON.stringify(estimatePayload());
+  showLeadDone('emailMeDone');
+  if (emailMode && !quick) { $('#readyBook').hidden = false; $('#readyDlg').showModal(); track('estimator_ready_popup'); }   // step 2 (optional): the full inquiry form, as a pop-up and in the card
   track('estimator_lead');
   render();   // the Fillout link picks up their email
+}
+// One email per visit: after it's sent (or on a resumed estimate) the box shows a short note instead of the button
+function showLeadDone(key) {
+  const btn = $('#emailMeBtn'); btn.textContent = t('emailMeButton'); btn.disabled = true; btn.hidden = true;
+  $('#leadOk').textContent = t(key) || t('emailMeDone'); $('#leadOk').hidden = false; $('#t-emailNote').hidden = true; $('#t-leadConsent').hidden = true;
+}
+// After the email is given, changes update the same Leads row (a few seconds after they stop clicking)
+let progressTimer, lastProgress = '';
+function scheduleProgress() {
+  if (DEMO || !leadToken || !D) return;
+  clearTimeout(progressTimer);
+  progressTimer = setTimeout(() => {
+    const body = estimatePayload(), key = JSON.stringify(body); if (key === lastProgress) return; lastProgress = key;
+    fetch('/api/progress', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...body, lead: leadToken})})
+      .then(r => { if (r.status === 403) leadToken = ''; }).catch(() => {});
+  }, 3000);
 }
 // "Reach Out to Inquire": hand everything to the inquiry page (inquire.html) in this browser tab, then go there.
 // It carries their answers (shown under About Your Design), the flowers and estimate, and whatever they typed in the
@@ -624,7 +655,18 @@ function goDetails() {
   location.href = 'inquire' + (DEMO ? '?demo=1' : '');
 }
 
-Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).then(([d, copy]) => {
+// Resume Link (?resume=<key>, from the estimate email): their answers come back from Airtable into this tab
+async function loadResume() {
+  const k = new URLSearchParams(location.search).get('resume'); if (!k || DEMO) return;
+  const u = new URL(location.href); u.searchParams.delete('resume'); history.replaceState(null, '', u);
+  const out = await fetch('/api/resume?k=' + encodeURIComponent(k)).then(r => r.json()).catch(() => ({}));
+  if (!out.ok || !out.answers || !out.answers.st) return;
+  const a = out.answers;
+  try { sessionStorage.setItem('pfState', JSON.stringify({st: a.st, picks: a.picks || {}, dateTouched: !!a.dateTouched, eventOther: a.eventOther || '',
+    lead: out.contact || {}, leadEmail: out.contact?.leadEmail || '', leadToken: out.lead || '', resumed: true})); } catch (e) {}
+  track('estimator_resume');
+}
+Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).then(async ([d, copy]) => {
   D = d; T = copy; if (DEMO) d.inquiry.turnstileSiteKey = ''; else loadGtm(d.gtmId); Object.assign(LIM, d.buildLimits || {});
   { const x = new Date(); $('#date').min = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
   FL = Object.fromEntries((d.flowers || []).map(x => [x.id, x]));
@@ -651,6 +693,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   render();
   // /inquire opens the inquiry form with the answers saved in this browser tab (a reload or the back button keeps them);
   // with nothing saved, it starts at the estimate with a short note
+  await loadResume();
   restoreState(); stateReady = true;   // answers kept in this tab (e.g. coming back from the inquiry page)
   history.replaceState({view: 'cake'}, '', location.href); showView('cake');
   // Sent back from the inquiry page with nothing to show: a short note to start here

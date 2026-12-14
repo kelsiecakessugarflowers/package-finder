@@ -42,6 +42,7 @@ const L = {   // Airtable "Price Estimator Leads" field IDs
   sent: 'flduV2t6Hze057aLS', project: 'fldfYBWj66RH9xbQ4', utm: 'fld6KDRIy0OIslpPf', submitted: 'fldZ59O4j8PtJZbim',
   first: 'fld607cZQPPW9tz8K', last: 'fld4yiumetModg7pP', path: 'fld7Fq3e23qi2KjbW', flowers: 'fldGQkvGpCZqca34e',
   phone: 'fldfXfdCBO1cj1p7Z', notes: 'fldMvhiKMBCwxQco1',
+  activity: 'fldXYWOQGDybP5dFY', saved: 'fldNPTKKBRUDMy5nC', resume: 'fldPZyEjK5pCYdvK2',   // Last Activity, Saved Answers, Resume Link
 };
 const Q = {   // Airtable "Quiz Leads" field IDs
   email: 'fldaDSIaCWJlwngJ0', first: 'fld8qC5aGabP6kU89', result: 'fldYDwOJd4ZBVooxP', role: 'fldohQ9loStlmDzHQ', timeline: 'fldN3xaMB8mD86y7t',
@@ -149,6 +150,15 @@ export default {
       try { return await lead(request, env); }
       catch (e) { console.error('nooooooo- lead failed', e && e.stack || e); return json({ok: false, error: 'server'}, 500); }
     }
+    if (url.pathname === '/api/progress') {
+      if (request.method !== 'POST') return json({ok: false, error: 'POST only'}, 405);
+      try { return await progress(request, env); }
+      catch (e) { console.error('progress failed', e && e.stack || e); return json({ok: false, error: 'server'}, 500); }
+    }
+    if (url.pathname === '/api/resume') {
+      try { return await resume(url, env); }
+      catch (e) { console.error('resume failed', e && e.stack || e); return json({ok: false, error: 'server'}, 500); }
+    }
     if (url.pathname === '/api/quiz-lead') {
       if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors(request)});
       if (request.method !== 'POST') return json({ok: false, error: 'POST only'}, 405);
@@ -198,6 +208,22 @@ async function readLeadToken(tok, env) {
   return (await hmac(`${m[1]}.${m[2]}`, env)) === m[3] ? m[1] : null;
 }
 
+// The estimate part of a Leads record (shared by /api/lead and /api/progress)
+function estimateFields(b) {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate) ? b.eventDate : undefined;
+  const path = PATHS[b.path] || '', picks = b.path === 'build' ? capBuild(cleanPicks(b.picks)) : cleanPicks(b.picks);
+  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; }   // we dont trust nobody
+  let saved = '';
+  try { saved = b.saved && typeof b.saved === 'object' ? JSON.stringify(b.saved) : ''; } catch (e) {}
+  return {
+    [L.clientType]: s(b.clientType, 40), [L.eventType]: EVENT_TYPES.includes(b.eventType) ? (b.eventType === 'Other' && s(b.eventOther, 120) ? 'Other: ' + s(b.eventOther, 120) : b.eventType) : '',
+    [L.eventDate]: date || null, [L.size]: s(b.size, 20), [L.style]: s(b.style, 40) || 'Not sure yet', [L.budget]: s(b.budget, 40),
+    [L.pkg]: s(b.packageName, 60), [L.estimate]: Number(b.estimate) || null, [L.path]: path,
+    [L.flowers]: path ? [b.later ? 'Choosing flowers later' : '', picksText(picks)].filter(Boolean).join('\n') : '',
+    [L.activity]: new Date().toISOString(), ...(saved && saved.length <= 8000 ? {[L.saved]: saved} : {}),
+  };
+}
+
 async function lead(request, env) {
   if (Number(request.headers.get('content-length') || 0) > 20 * 1024) return json({ok: false, error: 'too large'}, 413);
   const b = await request.json().catch(() => null);
@@ -208,19 +234,46 @@ async function lead(request, env) {
   b.first = s(b.first, 40); b.last = s(b.last, 40);
   const badNames = [!okName(b.first) && 'first', !okName(b.last) && 'last'].filter(Boolean);
   if (badNames.length) return json({ok: false, error: 'name', fields: badNames}, 400);
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate) ? b.eventDate : undefined;
-  const path = PATHS[b.path] || '', picks = b.path === 'build' ? capBuild(cleanPicks(b.picks)) : cleanPicks(b.picks);
-  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; }   // we dont trust nobody
+  // Resume Link: a random key, so the link is in the record (and the estimate email) from the start
+  const resumeKey = crypto.randomUUID();
   const fields = {
-    [L.email]: email, [L.first]: s(b.first, 80), [L.last]: s(b.last, 80), [L.phone]: s(b.phone, 40) || undefined, [L.notes]: s(b.notes, 2000) || undefined, [L.clientType]: s(b.clientType, 40), [L.eventType]: EVENT_TYPES.includes(b.eventType) ? (b.eventType === 'Other' && s(b.eventOther, 120) ? 'Other: ' + s(b.eventOther, 120) : b.eventType) : '',
-    [L.eventDate]: date, [L.size]: s(b.size, 20), [L.style]: s(b.style, 40) || 'Not sure yet', [L.budget]: s(b.budget, 40),
-    [L.pkg]: s(b.packageName, 60), [L.estimate]: Number(b.estimate) || undefined, [L.utm]: s(b.utmSource, 80), [L.submitted]: new Date().toISOString(),
-    ...(path ? {[L.path]: path, [L.flowers]: [b.later ? 'Choosing flowers later' : '', picksText(picks)].filter(Boolean).join('\n')} : {}),
+    [L.email]: email, [L.first]: s(b.first, 80), [L.last]: s(b.last, 80), [L.phone]: s(b.phone, 40) || undefined, [L.notes]: s(b.notes, 2000) || undefined,
+    [L.utm]: s(b.utmSource, 80), [L.submitted]: new Date().toISOString(), [L.resume]: `${new URL(request.url).origin}/?resume=${resumeKey}`,
+    ...estimateFields(b),
   };
-  // Airtable creates one row per email which means a second visit updates the same row. If Airtable is down, the save waits in the retry queue.
-  const r = await saveOrQueue(env, 'estimate lead', env.LEADS_TABLE, 'PATCH', {performUpsert: {fieldsToMergeOn: [L.email]}, records: [{fields}]});
+  for (const k of Object.keys(fields)) if (fields[k] === null || fields[k] === '') delete fields[k];
+  // A new row for every visit (a second visit = a second row and a second email). Changes later in the visit update this row (/api/progress).
+  // If Airtable is down, the save waits in the retry queue.
+  const r = await saveOrQueue(env, 'estimate lead', env.LEADS_TABLE, 'POST', {records: [{fields}]});
   if (!r.ok) return json({ok: true, lead: ''});   // never eva eva block the visitor on our side that would be rude (they'll get the email eventually if the queue ever starts working and those saved leads do their thing in airtable)
   return json({ok: true, lead: await makeLeadToken(r.data.records[0].id, env)});
+}
+
+// Changes after the email was given: update that same Leads row (signed lead token, no spam check). Best effort, no queue.
+async function progress(request, env) {
+  if (Number(request.headers.get('content-length') || 0) > 20 * 1024) return json({ok: false, error: 'too large'}, 413);
+  const b = await request.json().catch(() => null);
+  if (!b || typeof b !== 'object') return json({ok: false, error: 'bad request'}, 400);
+  const id = await readLeadToken(b.lead, env);
+  if (!id) return json({ok: false, error: 'expired'}, 403);
+  const fields = estimateFields(b);
+  const r = await airtableSave(env, `${env.LEADS_TABLE}/${id}`, 'PATCH', {fields});
+  return r.ok ? json({ok: true}) : json({ok: false, error: 'save failed'}, 502);
+}
+
+// Resume Link (/?resume=<key>): the saved answers, plus a fresh lead token so changes keep updating the same row
+async function resume(url, env) {
+  const key = url.searchParams.get('k') || '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(key)) return json({ok: false, error: 'bad link'}, 400);
+  const q = new URLSearchParams({filterByFormula: `FIND('?resume=${key}', {Resume Link})`, maxRecords: '1', returnFieldsByFieldId: 'true'});
+  [L.saved, L.first, L.last, L.email, L.phone, L.notes].forEach(f => q.append('fields[]', f));
+  const r = await fetch(`https://api.airtable.com/v0/${env.AIRTABLE_BASE}/${env.LEADS_TABLE}?${q}`, {headers: {Authorization: `Bearer ${env.AIRTABLE_TOKEN}`}});
+  if (!r.ok) { console.error('resume lookup', r.status, await r.text()); return json({ok: false, error: 'server'}, 502); }
+  const rec = (await r.json()).records?.[0];
+  if (!rec) return json({ok: false, error: 'not found'}, 404);
+  let answers = null; try { answers = JSON.parse(rec.fields[L.saved] || 'null'); } catch (e) {}
+  const f = rec.fields, contact = {leadFirst: f[L.first] || '', leadLast: f[L.last] || '', leadEmail: f[L.email] || '', leadPhone: f[L.phone] || '', leadNotes: f[L.notes] || ''};
+  return json({ok: true, answers, contact, lead: await makeLeadToken(rec.id, env)});
 }
 
 async function quizLead(request, env) {

@@ -49,12 +49,15 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   $('#footer').innerHTML = `<img src="logo-alt.svg" alt="Sugar Flowers by Kelsie Cakes">© ${new Date().getFullYear()} ${esc(D.legal.owner)} · <a href="${esc(D.legal.termsUrl)}">${esc(t('footerTerms'))}</a> · <a href="${esc(D.legal.privacyUrl)}">${esc(t('footerPrivacy'))}</a>`;
 
   // About your design: their answers, then the flowers and estimate
-  $('#summary').innerHTML = (H.rows || []).filter(r => r[1]).map(([k, v, img]) => `<dt>${esc(t(k))}</dt><dd>${img ? `<img src="${esc(img)}" alt="">` : ''}${esc(v)}</dd>`).join('');
+  // One list, no box inside the box: their answers, then the package, flowers, what's included and the estimate
   const q = H.quote || {}, extras = Array.isArray(T.estimateExtras) ? T.estimateExtras : [];
-  $('#quoteSum').innerHTML = q.name ? `<p class="qsname">${esc(q.name)}</p>
-    <ul>${[...(q.lines || []), ...extras].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-    ${q.price ? `<p class="qsprice">${esc(t('sumEstimate'))} <b>${esc(money(q.price))}</b></p>` : ''}
-    ${t('noteFinal') ? `<p class="qsfinal">${esc(t('noteFinal'))}</p>` : ''}` : '';
+  const rows = (H.rows || []).filter(r => r[1] && !(r[0] === 'sumPackage'));
+  if (q.name) rows.push(['sumPackage', q.name]);
+  if ((q.lines || []).length) rows.push(['sumFlowers', q.lines.join('\n')]);
+  if (q.name && extras.length) rows.push(['sumIncluded', extras.join('\n')]);
+  if (q.price) rows.push(['sumEstimate', money(q.price), '', 'est']);
+  $('#summary').innerHTML = rows.map(([k, v, img, cls]) => `<dt>${esc(t(k).replace(/:\s*$/, ''))}</dt><dd${cls ? ` class="${cls}"` : ''}>${img ? `<img src="${esc(img)}" alt="">` : ''}${esc(v)}</dd>`).join('');
+  $('#quoteSum').innerHTML = q.price && t('noteFinal') ? `<p class="qsfinal">${esc(t('noteFinal'))}</p>` : '';
   $('#barPrice').innerHTML = q.price ? `<span class="from">${esc(t('sumEstimate'))}</span>${esc(money(q.price))}<small>${esc(q.name || '')}</small>` : `<small>${esc(q.name || '')}</small>`;
 
   // What they already typed in the estimator
