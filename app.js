@@ -387,7 +387,7 @@ function render() {
     if (shop) { cta.textContent = t('barShop'); cta.href = D.shopUrl; cta.dataset.cta = 'shop'; cta.target = '_blank'; cta.rel = 'noopener'; }
     else if (notStarted || (build ? !buildTotalNow : !p)) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
     else if (direct) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = 'next'; }   // to the inquiry page
-    else if (emailMode) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = leadEmail ? 'next' : 'email'; }   // the name + email box, then (once sent) the inquiry form
+    else if (emailMode) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = 'next'; }   // straight to the inquiry form (/inquire); the email box stays an optional extra
     else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }  // Fillout
   } else if (!p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
   else if (direct || emailMode) { cta.textContent = t('barSend'); cta.href = '#'; cta.dataset.cta = 'send'; }
