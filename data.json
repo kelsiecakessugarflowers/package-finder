@@ -27,6 +27,13 @@
  "proRoundTo": 10,
  "roles": [
   {
+   "key": "baker",
+   "label": "Baker or cake decorator",
+   "sub": "I’m placing the flowers on the cake",
+   "clientType": "Baker",
+   "group": "pro"
+  },
+  {
    "key": "couple",
    "label": "I’m getting married",
    "sub": "Planning flowers for my own wedding cake",
@@ -39,13 +46,6 @@
    "sub": "Helping the wedding couple",
    "clientType": "Family Friend",
    "group": "consumer"
-  },
-  {
-   "key": "baker",
-   "label": "Baker or cake decorator",
-   "sub": "I’m placing the flowers on the cake",
-   "clientType": "Baker",
-   "group": "pro"
   },
   {
    "key": "vendor",
