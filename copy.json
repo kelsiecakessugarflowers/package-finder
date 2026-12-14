@@ -223,5 +223,6 @@
  "bookSignoff": "xo, Kelsie",
  "readySent": "Estimate sent!",
  "readyLater": "Maybe later",
- "seeAllPackagesSub": "Photos, flower counts and what's included"
+ "seeAllPackagesSub": "Photos, flower counts and what's included",
+ "guideHeading": "Is this package right for you?"
 }

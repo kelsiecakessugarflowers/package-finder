@@ -116,6 +116,10 @@ function trimPicks(p) {   // a smaller package: drop the last-added extras
 // "Pairs Well With" (Customer-Facing Flowers): supporting/filler flowers paired with a chosen statement flower
 const recommended = () => new Set(Object.keys(livePicks()).flatMap(id => FL[id]?.role === 'statement' ? FL[id].pairs || [] : []));
 const thumb = f => f.photo ? `<img class="fthumb" src="${esc(f.photo)}" alt="" loading="lazy">` : '';
+// Open-and-close sections in the package details; which ones are open is remembered as the page redraws
+const accOpen = new Set();
+const acc = (k, title) => `<details class="acc" data-acc="${k}"${accOpen.has(k) ? ' open' : ''}><summary>${esc(title)}</summary>`;
+document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details[data-acc]')) d.open ? accOpen.add(d.dataset.acc) : accOpen.delete(d.dataset.acc); }, true);
 // Popular (ticked in Airtable) and Premium tags beside a flower's name
 const tierTag = f => (f.popular ? ` <span class="tag pop">${esc(t('tagPopular'))}</span>` : '') + (f.premium ? ` <span class="tag tier">${esc(t('tierPremium'))}</span>` : '');
 // Build from scratch: most stems we estimate online (bigger designs go to a package or a call)
@@ -277,7 +281,7 @@ function render() {
       const inBudget = !!st.budget && (bmax !== null ? op <= bmax : bmin !== null);   // "$2,500+": all; "Not sure yet": none
       const marks = [o === sug ? `<span class="tag star">${esc(t('tagRecommended'))}</span>` : '', fitsSize ? `<span class="tag fit">${esc(t('tagFitsSize'))}</span>` : '',
         inBudget ? `<span class="tag fit">${esc(t('tagInBudget'))}</span>` : ''].filter(Boolean).join(' ');   // the chosen package is shown by its border and fill, no tag
-      return `<button type="button" class="pkg${o === p ? ' on' : ''}" data-pkg="${esc(o.name)}" aria-pressed="${o === p}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${marks ? `<span class="marks">${marks}</span>` : ''}${o.tags?.length ? ' ' + tg(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(op))}</span></button>`;
+      return `<button type="button" class="pkg${o === p ? ' on' : ''}" data-pkg="${esc(o.name)}" aria-pressed="${o === p}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${marks ? `<span class="marks">${marks}</span>` : ''}${o.tags?.length ? ' ' + tg(o) : ''}${o.bestFor && o === p ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(op))}</span></button>`;
     }).join('') + `</div>`;
   })();
   if (p && p.name !== lastPkgName) { trimPicks(p); lastPkgName = p.name; }
@@ -351,9 +355,9 @@ function render() {
       <p class="price">${esc(priceText(price))}</p></div></div>
       ${budgetNote}
       ${upg ? `<p class="note">${esc(t('noteUpgrades', {amount: money(upg)}))}</p>` : ''}
-      ${guide.length ? `<dl class="guide">${guide.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
-      ${incl.length ? `<p class="sub">${esc(t('includes'))}</p><ul class="inc">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${adds.length ? `<p class="sub">${esc(t('addonsHeading'))}</p><ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul>` : ''}
+      ${guide.length ? `${acc('guide', t('guideHeading') || t('guideBestFor'))}<dl class="guide">${guide.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>` : ''}
+      ${incl.length ? `${acc('incl', t('includes'))}<ul class="inc">${incl.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
+      ${adds.length ? `${acc('adds', t('addonsHeading'))}<ul class="inc addons">${(D.addons || []).filter(shows).map(x => `<li>${esc(line(x))}${x.key === 'addonPremium' && tierDetail.length ? tierDetail.map(d => `<small class="tierline">${esc(d)}</small>`).join('') : ''}</li>`).join('')}</ul></details>` : ''}
       ${others.length ? `<p class="sub">${esc(t(othersKey, {size: size1}))}</p>` + others.map(o => { const oi = (D.packageImages || {})[o.name];
         return `<button type="button" class="pkg" data-pkg="${esc(o.name)}">${oi ? `<img src="${esc(oi)}" alt="">` : ''}<span class="pkgtxt"><b>${esc(o.name)}</b>${o === sug ? ` <span class="tag star">${esc(t('tagRecommended'))}</span>` : ''}${o.tags?.length ? ' ' + tags(o) : ''}${o.bestFor ? `<small>${esc(o.bestFor)}</small>` : ''}</span><span class="pkgprice">${esc(priceText(priceFor(o)))}</span></button>`; }).join('') : ''}
       ${!listMode && t('seeAllPackages') ? `<a href="#" class="allpk" data-act="packages"><svg class="allpkicon" viewBox="0 0 30 20" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="11" y="0" width="8" height="8"/><rect x="22" y="0" width="8" height="8"/><rect x="0" y="12" width="8" height="8"/><rect x="11" y="12" width="8" height="8"/><rect x="22" y="12" width="8" height="8"/></svg><span><b>${esc(t('seeAllPackages'))}</b>${t('seeAllPackagesSub') ? `<small>${esc(t('seeAllPackagesSub'))}</small>` : ''}</span><span class="allpkgo" aria-hidden="true">›</span></a>` : ''}
@@ -367,10 +371,12 @@ function render() {
   // Shop route: a link to inquire anyway (it goes through the email page like everyone else)
   if (shop) $('#cakeNotes').insertAdjacentHTML('beforeend', `<p class="muted"><a href="#" data-cta="inquiry_anyway">${esc(t('inquiryAnyway'))}</a></p>`);
   cta.removeAttribute('aria-disabled'); cta.target = '_top'; cta.removeAttribute('rel');
+  const notStarted = pathsOn && !st.path;   // no price or button until they pick how to start
+  if (notStarted && view === 'cake') bar.innerHTML = `<small style="white-space:normal">${esc(t('barEmpty'))}</small>`;
   if (view === 'cake') {
     if (shop) bar.innerHTML = '';
     if (shop) { cta.textContent = t('barShop'); cta.href = D.shopUrl; cta.dataset.cta = 'shop'; cta.target = '_blank'; cta.rel = 'noopener'; }
-    else if (build ? !buildTotalNow : !p) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
+    else if (notStarted || (build ? !buildTotalNow : !p)) { cta.textContent = t('barCta'); cta.setAttribute('aria-disabled', 'true'); cta.href = '#'; delete cta.dataset.cta; }
     else if (direct) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = 'next'; }   // to the inquiry page
     else if (emailMode) { cta.textContent = t('barCta'); cta.href = '#'; cta.dataset.cta = leadEmail ? 'next' : 'email'; }   // the name + email box, then (once sent) the inquiry form
     else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }  // Fillout

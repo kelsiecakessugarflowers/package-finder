@@ -107,7 +107,16 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .pkg .pkgtxt small{display:block;color:var(--muted);font-size:12px;line-height:1.3;margin-top:2px}
 .pkg .pkgprice{font-weight:700;color:var(--ink);white-space:nowrap}
 .tag.soft{background:var(--kc-cream,#F9F4F1);color:var(--ink);border:1px solid var(--line)}
-.guide{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:12px 0 0;font-size:14px}
+.guide{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:4px 0 0;font-size:14px}
+/* Open-and-close sections in the package details */
+.acc{border-top:1px solid var(--line);margin-top:12px}
+.acc:last-of-type{border-bottom:1px solid var(--line)}
+.acc>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 2px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary::after{content:'+';font-size:22px;line-height:1;font-weight:400;color:var(--accent)}
+.acc[open]>summary::after{content:'−'}
+.acc>:not(summary){margin-bottom:12px}
+.acc+.acc{margin-top:0}
 .guide dt{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-top:2px}
 .guide dd{margin:0}
 .inc.addons{list-style:"+ "}
