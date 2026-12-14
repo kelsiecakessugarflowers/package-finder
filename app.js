@@ -452,7 +452,7 @@ document.addEventListener('click', e => {
   if (pkg) { st.pkg = pkg.dataset.pkg; track('estimator_change', {field: 'package', value: st.pkg}); render(); trackResult(); }
   if (link) track('estimator_cta', {action: link.dataset.cta});
   const action = link && link.dataset.cta;   // read once: going to the details page changes the button
-  if (emailMode && ['email', 'inquiry_anyway'].includes(action)) { e.preventDefault(); if (action === 'inquiry_anyway') { anyway = true; render(); } openEmailBox(); }
+  if (emailMode && ['email', 'inquiry_anyway'].includes(action)) { e.preventDefault(); if (action === 'inquiry_anyway') { anyway = true; render(); openEmailBox(); } else guideToNext(); }
   else if (['next', 'inquiry_anyway'].includes(action)) { e.preventDefault(); goNext(); }
   else if (action === 'send') { e.preventDefault(); submitInquiry(); }
   if (e.target.id === 'editAnswers') go('cake');
@@ -535,6 +535,20 @@ function goNext() {
     return;
   }
   goDetails();
+}
+// The bar button in email mode: take them to whatever is next (a missing cake answer, how to start, the flowers,
+// then the name + email box), so a tap always does something
+function guideToNext() {
+  document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
+  if (pathsOn && !cakeDone) {
+    const need = [['eventType', !st.eventType], ['role', !st.role], ['date', !st.date], ['size', !st.size], ['styleBtn', st.style === null], ['budget', !st.budget]].filter(x => x[1]).map(x => x[0]);
+    need.forEach(k => $('#' + k).classList.add('bad')); $('#dateErr').hidden = !need.includes('date');
+    if (need.length) { $('#' + need[0]).scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+  }
+  if (pathsOn && !st.path) { $('#pathCard').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  const pkgNow = pathsOn && st.path === 'package' && D.packages.find(x => x.name === $('.pkgname')?.textContent);
+  if ((pathsOn && st.path === 'build' && !stems()) || (pkgNow && !st.later && !pkgComplete(pkgNow))) { $('#pickCard').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  openEmailBox();
 }
 function openEmailBox() {
   const box = $('#emailMe'); if (box.hidden) return;
