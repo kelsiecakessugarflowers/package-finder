@@ -294,9 +294,9 @@
   "Customized color palette",
   "Detailed design layout"
  ],
- "quickButton": "Email Me My Estimate",
- "quickAfter": "Want to choose your flowers too? Pick a starting point above. Your estimate updates as you go.",
- "leadSaved": "Your estimate is saved. Changes you make here update it.",
+ "quickButton": "See Estimate + Send to My Email",
+ "quickAfter": "Want to choose your flowers too? Choose a package or a la carte.",
+ "leadSaved": "Your estimate is saved!",
  "sumFlowers": "Your Flowers",
  "sumIncluded": "Also Included"
 }
