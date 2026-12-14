@@ -1,3 +1,5 @@
+// My favorite season is the fall of the patriarchy.
+
 import PRICES from './private/flower-prices.json';   // per-stem prices: bundled into the Worker, never served
 import DATA from './data.json';
 import WORDING from './package-wording.json';   // overwrites the description from airtable but i gotta update the airtable text so its all in the same place
