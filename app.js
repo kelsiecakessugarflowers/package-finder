@@ -312,7 +312,7 @@ function render() {
   const fromPrice = all.length ? priceFor(all[0]) : 0, lowest = pathsOn && D.buildMinimum ? Math.min(fromPrice || D.buildMinimum, D.buildMinimum) : fromPrice;   // build from scratch can start lower than the smallest package
   const hv = {minPrice: lowest ? money(lowest) : '', sizeMinPrice: cheapestFit ? money(priceFor(cheapestFit)) : '',
     minWeeks: D.leadTime.minimumWeeks, rushWeeks: D.leadTime.rushWeeks};
-  ['Role', 'EventType', 'Date', 'Size', 'Style', 'Budget'].forEach(k => { $('#hint' + k).textContent = t('hint' + k, hv); });
+  ['Role', 'EventType', 'Date', 'Size', 'Style', 'Budget'].forEach(k => { const h = $('#hint' + k); h.textContent = t('hint' + k, hv); h.hidden = !h.textContent; });   // an empty hint in copy.json hides its line
   $('#retainerNote').textContent = t('noteRetainer');
   // Email mode: the email box is the inquiry; "inquire anyway" (shop route) opens it too
   $('#emailMe').hidden = !((build ? buildTotalNow > 0 : p) && !shop) && !(emailMode && anyway);

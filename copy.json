@@ -88,7 +88,7 @@
  "hintDate": "",
  "hintSize": "",
  "hintStyle": "",
- "hintBudget": "Custom designs start at {minPrice}",
+ "hintBudget": "",
  "barNext": "Review your estimate",
  "labelLeadFirst": "Your First Name",
  "labelLeadLast": "Your Last Name",
@@ -280,5 +280,6 @@
    "src": "photos/book/packed-with-care.webp",
    "alt": "A box of sugar flowers nestled in crinkle paper, ready to ship"
   }
- ]
+ ],
+ "minimumNote": "Custom designs start at {minPrice}"
 }
