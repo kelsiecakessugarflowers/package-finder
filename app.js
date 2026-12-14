@@ -378,9 +378,12 @@ function render() {
   else { cta.textContent = t('barCta'); cta.href = inquiryUrl(p); cta.dataset.cta = 'inquiry'; }
   $('#t-cardEstimate').textContent = t(build && t('cardEstimateBuild') ? 'cardEstimateBuild' : listMode && t('cardEstimatePackages') ? 'cardEstimatePackages' : 'cardEstimate');
   if (view === 'details') renderSummary();
-  updateProgress();
+  updateProgress(); setHdr();
 }
 // Completion bar under the header: each answer counts one step (cake questions, how to start, flowers, name and email, sending it)
+// Header height for scroll stops (the logo header is sticky)
+const setHdr = () => { const h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px'); };
+addEventListener('resize', setHdr);
 function updateProgress() {
   const box = $('#progress'); if (!box) return;
   box.hidden = !pathsOn;
