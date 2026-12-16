@@ -123,7 +123,26 @@ are passed along if the visitor arrived with them in the link (for example from 
 | Everything else (roles, budgets, occasions, lead times, includes, add-ons, `packageSlots`, `premiumExamples`, photos, links) | This file | **GitHub** (pencil icon) |
 
 Customer-facing wording that isn't package or flower data lives in `copy.json`. `data.json` is public (the quiz reads it),
-so nothing private goes in it: costs, formulas and the Premium/Luxe split live in `private/flower-prices.json`.
+so nothing private goes in it: costs, formulas and the Premium/Luxe split live in the Worker's private storage (see **Private prices** below).
+
+## Private prices (not in this repo)
+
+This repo is public, so per-stem prices and the formula numbers are kept in Cloudflare, not on GitHub.
+They're in Cloudflare > Storage & Databases > KV > the package-finder `SAVE_QUEUE` namespace > key `private:flower-prices`.
+"Sync packages from Airtable" reads that key, updates the per-stem prices from Airtable and saves it back (through the
+Worker's `/api/admin/prices`, which needs the sync password). To change a formula number (laborRate, markup, buildMinimum...),
+edit the `config` part of that key in Cloudflare, then run the sync. Keep them in step with the quote builder's config.
+
+One-time setup:
+
+| # | Where | What |
+|---|---|---|
+| 1 | Anywhere | Make a long random password (32+ characters, e.g. from your password manager) |
+| 2 | Cloudflare > Workers & Pages > package-finder > Settings > Variables and secrets | Add secret `PRICES_SYNC_KEY` = that password |
+| 3 | GitHub > Settings > Secrets and variables > Actions | Add secret `PRICES_SYNC_KEY` = the same password |
+| 4 | GitHub > Actions > "Sync packages from Airtable" > Run workflow | The first run copies the last prices that were in this repo into Cloudflare |
+
+Until step 4 has run, "Build from scratch" can't show a total.
 
 ## Two ways to start: Select a package / Build from scratch
 
@@ -134,20 +153,19 @@ The first card asks how they'd like to start (`?path=package` or `?path=build` s
   statement, supporting and filler counts. The counts are the top of each range in the Packages text ("6–8 supporting
   blooms" = 8, "Dozens" = 24, "a touch" = 3). To set exact numbers, add them to `data.json` > `packageSlots`, e.g.
   `"The Aster": {"statement": 10, "supporting": 30, "filler": 20}`. Premium flowers add their per-stem
-  upgrade (same as the quote builder; amounts in `private/flower-prices.json` > `premiumUpgrades`). Public `data.json`
+  upgrade (same as the quote builder; amounts in the private prices > `config.premiumUpgrades`). Public `data.json`
   only carries each flower's upgrade amount (`premium`), never the Premium/Luxe tier names.
 - **Build from scratch**: no budget question; search all flowers and set quantities. The page shows a running total
-  only. The Worker works it out (`/api/build-estimate`) from `private/flower-prices.json`: per stem
+  only. The Worker works it out (`/api/build-estimate`) from the private prices: per stem
   `((labor hours x laborRate) + material) x markup x customFee`, + insurance, rounded to $5, pro discount for bakers
-  and vendors, never under the minimum order. That file is never served (`.assetsignore`), and the browser never
-  sees per-flower prices.
+  and vendors, never under the minimum order. The browser never sees per-flower prices.
 - The flower list comes from the **Customer-Facing Flowers** table when you run "Sync packages from Airtable":
   every flower with "Show in Estimator" ticked whose Price Group is an Active Product Pricing row. Name, first example
   photo (copied into `photos/flowers/`, since Airtable photo links expire), Sort Order (lower first, then A–Z) and
   "Pairs Well With" (supporting/filler flowers linked to a chosen statement flower get a "✿ Recommended" tag and move
   to the top of the list). Role and Premium tier come from the Price Group. If no flower is ticked yet, the pricing
-  rows' own names are used. Private per-stem prices are kept per Price Group. The formula numbers live in
-  `private/flower-prices.json` > `config`; keep them in step with the quote builder's config.
+  rows' own names are used. Private per-stem prices are kept per Price Group. The formula numbers live in the
+  private prices > `config`; keep them in step with the quote builder's config.
 - Price Estimator Leads gets "Estimator Path" and "Flowers Chosen" (e.g. `3 x Anemone or Poppy (statement)`).
 
 ## Built-in inquiry form (replaces Fillout)
@@ -161,9 +179,10 @@ What happens on submit (`worker.js`):
 | Step | Detail |
 |---|---|
 | Spam check | Cloudflare Turnstile (free) |
-| Google Drive | Creates `First Last \| Month D, YYYY \| Sugar Flowers` in 💐 Current Leads (Shared Drive), sets anyone-with-link view, saves the photos and an inquiry summary Google Doc |
+| Google Drive | Creates `First Last \| Month D, YYYY \| Sugar Flowers` in 💐 Current Leads (Shared Drive), sets anyone-with-link view, saves the photos and an inquiry summary Google Doc. The FL resale certificate never goes here (the folder is shared by link) |
 | Airtable Projects | Creates the record: names, email, phone, pronouns, event date, referral source, budget, notes (vision plus the estimator summary), Cake Size, Cake Style, Requested Color Palette, Client Type, Preferred Package, Project Title, Data Origin "Price Estimator", Submission ID, Google Drive link, "Files sent to folder?" |
 | Photos | Attached to Inspiration Photos |
+| Resale certificate | Attached to the PDF/Docs field in Airtable only |
 | After that | Airtable's "New Project - Add/Link Client + Quote" automation runs as it does for Fillout leads |
 
 One-time setup:

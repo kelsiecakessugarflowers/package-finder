@@ -1,6 +1,7 @@
 // My favorite season is the fall of the patriarchy.
 
-import PRICES from './private/flower-prices.json';   // per-stem prices: bundled into the Worker, never served
+// Per-stem prices and formula numbers are NOT in this public repo. They live in Cloudflare KV (SAVE_QUEUE namespace,
+// key "private:flower-prices"), saved there by the "Sync packages from Airtable" action through /api/admin/prices.
 import DATA from './data.json';
 import WORDING from './package-wording.json';   // overwrites the description from airtable but i gotta update the airtable text so its all in the same place
 // Price Estimator inquiry endpoint (Cloudflare Worker).
@@ -27,6 +28,7 @@ import WORDING from './package-wording.json';   // overwrites the description fr
 //   TURNSTILE_SECRET  Turnstile widget secret key
 //   DRIVE_SCRIPT_URL  Apps Script web app URL (scripts/google-drive-bridge.gs)
 //   DRIVE_SCRIPT_KEY  the shared key you set in the Apps Script's Script Properties
+//   PRICES_SYNC_KEY   a long random password; the same value is the GitHub Actions secret PRICES_SYNC_KEY (saves private prices)
 // Plain settings (vars) are in wrangler.jsonc.
 
 const F = {   // Airtable Projects field IDs
@@ -56,6 +58,41 @@ const cors = request => { const o = request.headers.get('Origin') || '';
 const EVENT_TYPES = ['Wedding', 'Birthday', 'Holiday Party', 'Other'];
 const s = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// ---- Private prices (Cloudflare KV, never served) ----
+const PRICES_KEY = 'private:flower-prices';
+let pricesCache = null, pricesAt = 0;
+async function getPrices(env) {
+  if (pricesCache && Date.now() - pricesAt < 60000) return pricesCache;
+  const p = env.SAVE_QUEUE ? await env.SAVE_QUEUE.get(PRICES_KEY, {type: 'json', cacheTtl: 60}).catch(() => null) : null;
+  if (p && p.config && p.prices) { pricesCache = p; pricesAt = Date.now(); }
+  else console.error('PRIVATE PRICES MISSING: run "Sync packages from Airtable"');
+  return pricesCache;
+}
+// Constant-time check of the sync password (Authorization: Bearer <PRICES_SYNC_KEY>)
+async function syncKeyOk(request, env) {
+  const given = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (!env.PRICES_SYNC_KEY || env.PRICES_SYNC_KEY.length < 24 || !given) return false;
+  const h = async v => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  return crypto.subtle.timingSafeEqual(await h(given), await h(env.PRICES_SYNC_KEY));
+}
+// GET: the sync reads the formula numbers. PUT: the sync saves updated prices.
+async function adminPrices(request, env) {
+  if (!(await syncKeyOk(request, env))) return json({ok: false, error: 'unauthorized'}, 401);
+  if (request.method === 'GET') {
+    const p = await env.SAVE_QUEUE.get(PRICES_KEY, 'json');
+    return p ? json(p) : json({ok: false, error: 'not found'}, 404);
+  }
+  if (request.method !== 'PUT') return json({ok: false, error: 'GET or PUT only'}, 405);
+  if (Number(request.headers.get('content-length') || 0) > 1024 * 1024) return json({ok: false, error: 'too large'}, 413);
+  const p = await request.json().catch(() => null);
+  const nums = o => o && typeof o === 'object' && !Array.isArray(o);
+  if (!nums(p) || !nums(p.config) || !nums(p.prices) || !['laborRate', 'markup', 'customFee', 'roundTo'].every(k => Number.isFinite(p.config[k]))
+    || !Object.values(p.prices).every(Number.isFinite)) return json({ok: false, error: 'bad prices file'}, 400);
+  await env.SAVE_QUEUE.put(PRICES_KEY, JSON.stringify(p));
+  pricesCache = p; pricesAt = Date.now();
+  return json({ok: true, prices: Object.keys(p.prices).length});
+}
+
 // ---- Flower pickers ("Select a package" / "Build from scratch") ----
 const FLOWER = Object.fromEntries((DATA.flowers || []).map(f => [f.id, f]));
 function cleanPicks(p) {   // {flowerId: quantity} -> only known flowers, whole numbers 1-500
@@ -72,7 +109,8 @@ function capBuild(picks) {
 }
 // rough pricing estimate includes stems x per-stem price, + insurance, rounded (roundTo), minimum order.
 // Pro roles like bakers and venue owners get discount like package prices.
-function buildTotal(picks, pro) {
+function buildTotal(picks, pro, PRICES) {
+  if (!PRICES) return 0;   // private prices not saved yet
   picks = capBuild(picks);
   const C = PRICES.config; let sum = 0;
   for (const [id, n] of Object.entries(picks)) sum += (PRICES.prices[FLOWER[id].group || id] || 0) * n;   // customer-facing flower -> its price group
@@ -131,6 +169,7 @@ async function retryQueued(env) {
       await env.SAVE_QUEUE.delete(name); console.log('QUEUED SAVE WENT THROUGH', job.kind, 'from', job.queuedAt);
       // An inquiry in the queue: next up is to link it to their estimate lead, just like a normal inquiry
       if (job.leadId && env.LEADS_TABLE) await airtableSave(env, `${env.LEADS_TABLE}/${job.leadId}`, 'PATCH', {fields: {[L.sent]: true, [L.project]: [r.data.records[0].id]}});
+      if (job.cert) await uploadCert(env, r.data.records[0].id, job.cert);   // a queued inquiry's resale certificate
     }
     else console.error('BISCUITS THE QUEUED SAVE STILL FAILING', job.kind, 'from', job.queuedAt, r.status, r.detail);
   }
@@ -142,8 +181,13 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/build-estimate') {   // running total only: the browser never gets per-flower prices
       if (request.method !== 'POST') return json({ok: false, error: 'POST only'}, 405);
-      const b = await request.json().catch(() => null);
-      return json({ok: true, total: buildTotal(cleanPicks(b && b.picks), !!(b && b.pro))});
+      const b = await request.json().catch(() => null), P = await getPrices(env);
+      if (!P) return json({ok: false, error: 'unavailable'}, 503);
+      return json({ok: true, total: buildTotal(cleanPicks(b && b.picks), !!(b && b.pro), P)});
+    }
+    if (url.pathname === '/api/admin/prices') {
+      try { return await adminPrices(request, env); }
+      catch (e) { console.error('admin prices failed', e && e.stack || e); return json({ok: false, error: 'server'}, 500); }
     }
     if (url.pathname === '/api/lead') {
       if (request.method !== 'POST') return json({ok: false, error: 'POST only'}, 405);
@@ -209,10 +253,10 @@ async function readLeadToken(tok, env) {
 }
 
 // The estimate part of a Leads record (shared by /api/lead and /api/progress)
-function estimateFields(b) {
+function estimateFields(b, PRICES) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(b.eventDate) ? b.eventDate : undefined;
   const path = PATHS[b.path] || '', picks = b.path === 'build' ? capBuild(cleanPicks(b.picks)) : cleanPicks(b.picks);
-  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; }   // we dont trust nobody
+  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro, PRICES) || null; b.packageName = PATHS.build; }   // we dont trust nobody
   let saved = '';
   try { saved = b.saved && typeof b.saved === 'object' ? JSON.stringify(b.saved) : ''; } catch (e) {}
   return {
@@ -239,7 +283,7 @@ async function lead(request, env) {
   const fields = {
     [L.email]: email, [L.first]: s(b.first, 80), [L.last]: s(b.last, 80), [L.phone]: s(b.phone, 40) || undefined, [L.notes]: s(b.notes, 2000) || undefined,
     [L.utm]: s(b.utmSource, 80), [L.submitted]: new Date().toISOString(), [L.resume]: `${new URL(request.url).origin}/?resume=${resumeKey}`,
-    ...estimateFields(b),
+    ...estimateFields(b, await getPrices(env)),
   };
   for (const k of Object.keys(fields)) if (fields[k] === null || fields[k] === '') delete fields[k];
   // A new row for every visit (a second visit = a second row and a second email). Changes later in the visit update this row (/api/progress).
@@ -256,7 +300,7 @@ async function progress(request, env) {
   if (!b || typeof b !== 'object') return json({ok: false, error: 'bad request'}, 400);
   const id = await readLeadToken(b.lead, env);
   if (!id) return json({ok: false, error: 'expired'}, 403);
-  const fields = estimateFields(b);
+  const fields = estimateFields(b, await getPrices(env));
   const r = await airtableSave(env, `${env.LEADS_TABLE}/${id}`, 'PATCH', {fields});
   return r.ok ? json({ok: true}) : json({ok: false, error: 'save failed'}, 502);
 }
@@ -301,13 +345,17 @@ async function inquiry(request, env, ctx) {
   const b = await request.json().catch(() => null);
   if (!b || typeof b !== 'object') return json({ok: false, error: 'bad request'}, 400);
 
-  // 1. Spam check: the signed token from /api/lead, or a fresh Turnstile token
-  const leadId = await readLeadToken(b.lead, env);
+  // 1. Spam check: the signed token from /api/lead (good for ONE inquiry), or a fresh Turnstile token.
+  //    Once a lead has sent an inquiry, its token no longer skips the check, so one token can't create a pile of Projects.
+  let leadId = await readLeadToken(b.lead, env);
+  const usedKey = leadId && `used:${leadId}`;
+  if (leadId && (!env.SAVE_QUEUE || await env.SAVE_QUEUE.get(usedKey))) leadId = null;
   if (!leadId && !(await turnstileOk(b.turnstile, request, env))) return json({ok: false, error: 'spam check failed'}, 403);
+  if (leadId) await env.SAVE_QUEUE.put(usedKey, '1', {expirationTtl: 90 * 86400});   // marked before saving, so parallel copies are refused too
 
   // Flower pickers: the build total uses this code right here
   const path = PATHS[b.path] || '', picks = b.path === 'build' ? capBuild(cleanPicks(b.picks)) : cleanPicks(b.picks);
-  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro); b.packageName = PATHS.build; b.packageId = ''; }
+  if (b.path === 'build') { b.estimate = buildTotal(picks, !!b.pro, await getPrices(env)); b.packageName = PATHS.build; b.packageId = ''; }
   // Validate
   const d = {
     first: s(b.first, 80), last: s(b.last, 80), pronouns: s(b.pronouns, 40), email: s(b.email, 200), phone: s(b.phone, 40),
@@ -340,7 +388,7 @@ async function inquiry(request, env, ctx) {
     ['I am', d.role], ['Event', d.eventType === 'Other' ? `Other: ${d.eventOther}` : d.eventType], ['Cake size', d.size], ['Cake style', d.style || 'Not sure yet'], ['Budget', d.budget], ['Color palette', d.palette],
     ['Package shown', d.packageName ? `${d.packageName} (starting at $${d.estimate.toLocaleString('en-US')})` : ''],
     ['Estimator path', path], ['Flowers chosen', b.later ? 'Choosing flowers later' : Object.keys(picks).length ? '\n' + picksText(picks) : ''],
-    ['Business website / Instagram', d.bizLink], ['Business location', bizLocation], ['FL resale certificate', d.resale ? d.resale + (rf ? ' (uploaded)' : '') : ''], ['Found me through', d.referral], ['Vision', d.vision], ['Allergen statement', 'I Understand.'], ['UTM source', d.utm],
+    ['Business website / Instagram', d.bizLink], ['Business location', bizLocation], ['FL resale certificate', d.resale ? d.resale + (rf ? ' (uploaded to Airtable)' : '') : ''], ['Found me through', d.referral], ['Vision', d.vision], ['Allergen statement', 'I Understand.'], ['UTM source', d.utm],
     ['Submitted', new Date().toISOString()], ['Submission ID', submissionId],
   ].filter(([, v]) => v);
 
@@ -356,11 +404,12 @@ async function inquiry(request, env, ctx) {
   const base = env.AIRTABLE_BASE, table = env.PROJECTS_TABLE;
   // typecast adds new select options (e.g. "Price Estimator") if missing. If Airtable is down, record waits in
   // retry queue; Drive folder (with photos) is made now and its link is added to the waiting record.
-  const created = await saveOrQueue(env, 'inquiry', table, 'POST', {records: [{fields}], typecast: true}, {leadId: leadId || ''});
+  // The resale certificate (it has a tax ID) only goes to Airtable, never to the Drive folder, which is shared by link.
+  const created = await saveOrQueue(env, 'inquiry', table, 'POST', {records: [{fields}], typecast: true}, {leadId: leadId || '', ...(rf ? {cert: rf} : {})});
   if (!created.ok && !created.queued) return json({ok: false, error: 'save failed'}, 502);
   if (!created.ok) {
     ctx.waitUntil((async () => {
-      const drive = await driveFolder(env, d, dateLong, summary, rf ? [...photos, rf] : photos);
+      const drive = await driveFolder(env, d, dateLong, summary, photos);
       if (drive) { created.job.body.records[0].fields[F.drive] = drive.folderUrl; if (photos.length) created.job.body.records[0].fields[F.filesSent] = true;
         await env.SAVE_QUEUE.put(created.key, JSON.stringify(created.job)); }
     })().catch(e => console.error('background', e && e.stack || e)));
@@ -380,7 +429,7 @@ async function inquiry(request, env, ctx) {
       if (!u.ok) console.error('airtable lead link', u.status, await u.text());
     }
     // Google Drive folder (failures do not affect airtable record creation)
-    const drive = await driveFolder(env, d, dateLong, summary, rf ? [...photos, rf] : photos);
+    const drive = await driveFolder(env, d, dateLong, summary, photos);
 
     if (drive) {
       const u = await fetch(`https://api.airtable.com/v0/${base}/${table}/${recordId}`, {
@@ -396,15 +445,19 @@ async function inquiry(request, env, ctx) {
       });
       if (!r.ok) console.error('airtable photo', r.status, await r.text());
     }
-    if (rf) {
-      const r = await fetch(`https://content.airtable.com/v0/${base}/${recordId}/${F.pdfDocs}/uploadAttachment`, {
-        method: 'POST', headers: {Authorization: `Bearer ${env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json'},
-        body: JSON.stringify({contentType: rf.type, file: rf.data, filename: rf.name}),
-      });
-      if (!r.ok) console.error('airtable certificate', r.status, await r.text());
-    }
+    if (rf) await uploadCert(env, recordId, rf);
   })().catch(e => console.error('background', e && e.stack || e)));
   return json({ok: true});
+}
+
+// Resale certificate -> Airtable PDF/Docs field (the only place it's stored)
+async function uploadCert(env, recordId, rf) {
+  const r = await fetch(`https://content.airtable.com/v0/${env.AIRTABLE_BASE}/${recordId}/${F.pdfDocs}/uploadAttachment`, {
+    method: 'POST', headers: {Authorization: `Bearer ${env.AIRTABLE_TOKEN}`, 'Content-Type': 'application/json'},
+    body: JSON.stringify({contentType: rf.type, file: rf.data, filename: rf.name}),
+  });
+  if (!r.ok) console.error('airtable certificate', r.status, await r.text());
+  return r.ok;
 }
 
 // Google Drive folder with  photos and summary doc (via Apps Script bridge); null if it fails but its not gonna fail right right
