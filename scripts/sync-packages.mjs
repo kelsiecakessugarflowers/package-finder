@@ -49,7 +49,7 @@ async function productsByName() {
   const out = []; let offset;
   do {
     const u = new URL(`https://api.airtable.com/v0/${BASE}/${PRODUCTS}`);
-    // name, Premium Tier, Package Role, labor time, material cost (those two only ever go to private/flower-prices.json), Active
+    // name, Premium Tier, Package Role, labor time, material cost (those two only ever go to the private prices in Cloudflare), Active
     ['fldSPe33SoxtawPsm', 'fldDFjVlJw9WvdBMi', 'fldEVxWLuBrtjVBDj', 'fldranjCiPGH4Vz16', 'fldVJM3GSsouHKaWC', 'fldxM89g0pVHGp74e'].forEach(f => u.searchParams.append('fields[]', f));
     u.searchParams.set('returnFieldsByFieldId', 'true');
     if (offset) u.searchParams.set('offset', offset);
@@ -67,9 +67,27 @@ for (const r of prods || []) { const tier = r.fields.fldDFjVlJw9WvdBMi?.name || 
 
 // Flowers for the estimator's pickers ("Select a package" / "Build from scratch").
 // Public data.json gets names, roles and Premium/Luxe tiers only. Per-stem prices are worked out here with the
-// quote builder's formula and written to private/flower-prices.json, which the Worker reads and never serves.
+// quote builder's formula and saved in the Worker's private storage (Cloudflare KV), never in this public repo.
+// The formula numbers (config) live there too: edit them in Cloudflare > Storage & Databases > KV >
+// the SAVE_QUEUE namespace > key "private:flower-prices". This script reads them, updates the prices and saves it back.
 const sel = v => (v && v.name) || v || '';
-const priv = JSON.parse(await readFile('private/flower-prices.json', 'utf8')), PC = priv.config;
+const SITE = process.env.SITE_URL || 'https://estimator.kelsiecakes.com', SYNC_KEY = process.env.PRICES_SYNC_KEY;
+if (!SYNC_KEY) { console.error('Set PRICES_SYNC_KEY (GitHub > Settings > Secrets and variables > Actions)'); process.exit(1); }
+// First run only: the prices were kept in this repo until Dec 2026. Start from that last copy (still in the public history).
+const SEED_URL = 'https://raw.githubusercontent.com/kelsiecakessugarflowers/package-finder/1ecf98e7aa099f2a64b43d5a1e810a8a1891b703/private/flower-prices.json';
+async function loadPrivate() {
+  const r = await fetch(`${SITE}/api/admin/prices`, {headers: {Authorization: `Bearer ${SYNC_KEY}`}});
+  if (r.ok) return r.json();
+  if (r.status !== 404) throw new Error(`Private prices not read (${r.status}). Check PRICES_SYNC_KEY matches the Worker secret.`);
+  console.log('No private prices saved yet: starting from the last copy that was in the repo');
+  const seed = await fetch(SEED_URL); if (!seed.ok) throw new Error(`Seed copy not found (${seed.status})`);
+  return seed.json();
+}
+async function savePrivate(priv) {
+  const r = await fetch(`${SITE}/api/admin/prices`, {method: 'PUT', headers: {Authorization: `Bearer ${SYNC_KEY}`, 'Content-Type': 'application/json'}, body: JSON.stringify(priv)});
+  if (!r.ok) throw new Error(`Private prices not saved (${r.status}): ${await r.text()}`);
+}
+const priv = await loadPrivate(), PC = priv.config;
 const flowers = [], prices = {};
 // Price groups (Product Pricing rows): role, Premium tier and the private per-stem price
 const groups = {};
@@ -137,8 +155,8 @@ const data = JSON.parse(await readFile('data.json', 'utf8'));   // keeps every o
 data.packages = packages;
 if (flowers.length) {
   data.flowers = flowers; priv.prices = prices;
-  await writeFile('private/flower-prices.json', JSON.stringify(priv, null, 1) + '\n');
 }
+await savePrivate(priv);   // saved even with no new prices, so the first run stores the starting copy
 // Example names for the Premium description: one list (customers only ever see "Premium")
 if (flowerTiers && (flowerTiers.Premium.length || flowerTiers.Luxe.length)) {
   const all = []; for (let i = 0; i < Math.max(flowerTiers.Premium.length, flowerTiers.Luxe.length); i++)

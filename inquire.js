@@ -147,6 +147,11 @@ async function submit() {
     if (!DEMO) {
       const res = await fetch('/api/inquiry', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
       const out = await res.json().catch(() => ({}));
+      if (res.status === 403 && H.lead) {   // their estimate link was already used for an inquiry: ask for the spam check instead
+        H.lead = ''; loadTurnstile('#tsInquiry', tok => { tsToken = tok; });
+        err.textContent = t('verifyHuman') || t('missing'); err.hidden = false; btns.forEach(b => { b.textContent = t('barSend'); b.removeAttribute('aria-disabled'); }); $('#submitBtn').disabled = false;
+        $('#tsInquiry').scrollIntoView({behavior: 'smooth', block: 'center'}); return;
+      }
       if (!res.ok || !out.ok) throw new Error(out.error || res.status);
       try { sessionStorage.removeItem('pfState'); sessionStorage.removeItem('pfInquiry'); } catch (e) {}   // sent: a new estimate starts fresh
     }
