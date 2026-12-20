@@ -42,7 +42,6 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
   $('#retainerNote').textContent = t('noteRetainer'); $('#retainerNote').hidden = !t('noteRetainer');
   $('#photosHint').textContent = t('photosHint', {max: D.inquiry.maxPhotos});
   const opts = list => `<option value="">${esc(t('choose'))}</option>` + list.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  $('#referral').innerHTML = opts(D.inquiry.referralOptions);
   $('#bizState').innerHTML = opts([...US_STATES, t('outsideUS')]);
   $('#proFields').hidden = !H.isPro;
   $('#submitBtn').textContent = t('barSend');
@@ -68,7 +67,7 @@ Promise.all(['data.json', 'copy.json'].map(f => fetch(f).then(r => r.json()))).t
 
 // Completion bar: this form's own required answers, then sending it
 function progress() {
-  const f = [val('first'), val('last'), /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')), val('phone'), val('referral'), $('#allergen').checked];
+  const f = [val('first'), val('last'), /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')), val('phone'), $('#allergen').checked];
   const pct = Math.round(100 * f.filter(Boolean).length / (f.length + 1));
   $('#pfill').style.width = pct + '%'; $('#ptext').textContent = t('progressLabel', {n: pct}); $('#progress').setAttribute('aria-valuenow', pct);
 }
@@ -124,7 +123,7 @@ function loadTurnstile(sel, set) {
 }
 
 async function submit() {
-  const req = {first: val('first'), last: val('last'), email: val('email'), phone: val('phone'), referral: val('referral')};
+  const req = {first: val('first'), last: val('last'), email: val('email'), phone: val('phone')};
   const bad = Object.keys(req).filter(k => !req[k]);
   if (req.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.email)) bad.push('email');
   document.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
@@ -140,7 +139,7 @@ async function submit() {
   const btns = [$('#submitBtn')]; btns.forEach(b => { b.textContent = t('sending'); b.setAttribute('aria-disabled', 'true'); }); $('#submitBtn').disabled = true; err.hidden = true;
   try {
     const resale = document.querySelector('[name=resale]:checked')?.value || '';
-    const body = {...(H.payload || {}), ...req, pronouns: val('pronouns'), palette: val('palette'), vision: val('vision'), allergen: true, lead: H.lead || '', turnstile: tsToken,
+    const body = {...(H.payload || {}), ...req, pronouns: val('pronouns'), reason: val('reason'), thanks: val('thanks'), palette: val('palette'), vision: val('vision'), allergen: true, lead: H.lead || '', turnstile: tsToken,
       ...(H.isPro ? {bizLink: val('bizLink'), bizCity: val('bizCity'), bizState: val('bizState'), resale: val('bizState') === 'FL' ? resale : '',
         resaleFile: val('bizState') === 'FL' && resale === 'Yes' ? resaleFile : null} : {}),
       photos: photos.map(({name, type, data}) => ({name, type, data}))};

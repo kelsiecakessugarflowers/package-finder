@@ -6,17 +6,7 @@
  "inquiry": {
   "mode": "email",
   "turnstileSiteKey": "0x4AAAAAAF-pNX8CVXv8MzKN",
-  "maxPhotos": 5,
-  "referralOptions": [
-   "Google",
-   "Pinterest",
-   "Facebook",
-   "Etsy",
-   "Referral / Word of Mouth",
-   "Referral from a past client",
-   "Repeat Client",
-   "Other"
-  ]
+  "maxPhotos": 5
  },
  "legal": {
   "owner": "Kelsie Cakes LLC",

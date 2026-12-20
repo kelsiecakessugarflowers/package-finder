@@ -31,7 +31,8 @@ import WORDING from './package-wording.json';   // overwrites the description fr
 
 const F = {   // Airtable Projects field IDs
   first: 'fldJUGVYE11d1Irr0', last: 'fldgfIfQWQzBbfvzL', email: 'fldKejArh12CknFlw', phone: 'fldkRZ3rjJtXwYhGK',
-  pronouns: 'fldso5jf6z2lTX04G', eventDate: 'fldhHljxpD1hVCO0z', referral: 'fldvZ0a44glT9T5Ci', budget: 'fld950WYgXjVahByp',
+  pronouns: 'fldso5jf6z2lTX04G', eventDate: 'fldhHljxpD1hVCO0z', referralName: 'fld2c3TbI5ScLqacX',   // Referral Source (name): who to thank
+  budget: 'fld950WYgXjVahByp',
   notes: 'fldrKSCWH57vW68ZC', photos: 'fldYFZXTaK0kQuLtD', drive: 'fldzP5TqfsaZYQsMi', filesSent: 'fldFJvktoCnF6ji1C',
   origin: 'fldd25tQR8PnWLIHm', submissionId: 'fldb7sCElUmRoyIvw', title: 'fldTLaAloI3N2QOpy', cakeSize: 'fld9lBxcF1GfwMlrg',
   cakeStyle: 'fldKLT4HiURtXIf6y', eventType: 'fldCb5HirXCWc4cAC', bizLink: 'fld0qczDmIyoiqWvS', bizLocation: 'fldE4RodCh2aFeKIA', resale: 'fld4OANnR01g8YLJ7', pdfDocs: 'fldUgCOYZzzZ23eke', package: 'fld8g50wK9o6bp7Xd', palette: 'fldyyrCKobDGdk567', clientType: 'flduerhLqjxEad89Y',
@@ -311,14 +312,14 @@ async function inquiry(request, env, ctx) {
   // Validate
   const d = {
     first: s(b.first, 80), last: s(b.last, 80), pronouns: s(b.pronouns, 40), email: s(b.email, 200), phone: s(b.phone, 40),
-    referral: s(b.referral, 80), vision: s(b.vision, 5000), eventDate: s(b.eventDate, 10), size: s(b.size, 20), style: s(b.style, 40),
+    reason: s(b.reason, 2000), thanks: s(b.thanks, 120), vision: s(b.vision, 5000), eventDate: s(b.eventDate, 10), size: s(b.size, 20), style: s(b.style, 40),
     budget: s(b.budget, 40), palette: s(b.palette, 60), clientType: s(b.clientType, 40), role: s(b.roleLabel, 80),
     packageId: s(b.packageId, 20), packageName: s(b.packageName, 60), estimate: Number(b.estimate) || 0, utm: s(b.utmSource, 80),
     eventType: EVENT_TYPES.includes(b.eventType) ? b.eventType : '', eventOther: s(b.eventOther, 120),
     bizLink: s(b.bizLink, 200), bizCity: s(b.bizCity, 80), bizState: s(b.bizState, 40), resale: ['Yes', 'No'].includes(b.resale) ? b.resale : '',
     allergen: b.allergen === true,
   };
-  const missing = ['first', 'last', 'email', 'phone', 'referral', 'eventDate', 'size', 'clientType'].filter(k => !d[k]);
+  const missing = ['first', 'last', 'email', 'phone', 'eventDate', 'size', 'clientType'].filter(k => !d[k]);
   if (!d.allergen) missing.push('allergen');
   if (!EMAIL_RE.test(d.email)) missing.push('email');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.eventDate)) missing.push('eventDate');
@@ -340,7 +341,7 @@ async function inquiry(request, env, ctx) {
     ['I am', d.role], ['Event', d.eventType === 'Other' ? `Other: ${d.eventOther}` : d.eventType], ['Cake size', d.size], ['Cake style', d.style || 'Not sure yet'], ['Budget', d.budget], ['Color palette', d.palette],
     ['Package shown', d.packageName ? `${d.packageName} (starting at $${d.estimate.toLocaleString('en-US')})` : ''],
     ['Estimator path', path], ['Flowers chosen', b.later ? 'Choosing flowers later' : Object.keys(picks).length ? '\n' + picksText(picks) : ''],
-    ['Business website / Instagram', d.bizLink], ['Business location', bizLocation], ['FL resale certificate', d.resale ? d.resale + (rf ? ' (uploaded)' : '') : ''], ['Found me through', d.referral], ['Vision', d.vision], ['Allergen statement', 'I Understand.'], ['UTM source', d.utm],
+    ['Business website / Instagram', d.bizLink], ['Business location', bizLocation], ['FL resale certificate', d.resale ? d.resale + (rf ? ' (uploaded)' : '') : ''], ['What made them reach out', d.reason], ['Who to thank for sending them', d.thanks], ['Vision', d.vision], ['Allergen statement', 'I Understand.'], ['UTM source', d.utm],
     ['Submitted', new Date().toISOString()], ['Submission ID', submissionId],
   ].filter(([, v]) => v);
 
@@ -348,7 +349,7 @@ async function inquiry(request, env, ctx) {
   const notes = [d.vision ? d.vision + '\n' : '', '— From the Price Estimator —', ...summary.filter(([k]) => !['Vision', 'Name', 'Email', 'Phone', 'Pronouns', 'Submission ID'].includes(k)).map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join('\n');
   const fields = {
     [F.first]: d.first, [F.last]: d.last, [F.email]: d.email, [F.phone]: d.phone, [F.pronouns]: d.pronouns || undefined,
-    [F.eventDate]: d.eventDate, [F.referral]: d.referral, [F.budget]: d.budget || undefined, [F.notes]: notes,
+    [F.eventDate]: d.eventDate, [F.referralName]: d.thanks || undefined, [F.budget]: d.budget || undefined, [F.notes]: notes,
     [F.cakeSize]: d.size, [F.cakeStyle]: d.style || undefined, [F.palette]: d.palette || undefined, [F.clientType]: d.clientType,
     [F.package]: /^rec\w{14}$/.test(d.packageId) ? [d.packageId] : undefined, [F.title]: title,
     [F.eventType]: d.eventType || undefined, [F.bizLink]: d.bizLink || undefined, [F.bizLocation]: bizLocation || undefined, [F.resale]: d.resale || undefined, [F.origin]: 'Price Estimator', [F.submissionId]: submissionId,
